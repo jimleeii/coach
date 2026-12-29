@@ -6,9 +6,10 @@ This folder is a self-contained specification package for building the Orchestra
 
 | File | What it is |
 |---|---|
-| PRD-SRS.md | Requirements: 134 requirements (106 functional, 28 non-functional), client capability register (Appendix B), release phasing R0 to R5 (section 8), open questions and their answers (section 9.1), analysis register (Appendix A) |
+| PRD-SRS.md | Requirements: 137 requirements (109 functional, 28 non-functional), client capability register (Appendix B), release phasing R0 to R5 (section 8), open questions and their answers (section 9.1), analysis register (Appendix A) |
 | SAD-SDD.md | Architecture and design: section 0 "Getting started", components (section 5.3), CI gates (section 9.5), test strategy (section 9.6), release checklist (section 9.7), decisions (section 10), traceability (section 13) |
 | rules/ | The current policy of the existing setup; the new policy skills are seeded from it (PRD-SRS Appendix C) |
+| INSTALL.md | How to make each client load the current policy in rules/ |
 | CHANGELOG.md | Drafting history and owner decisions. Not needed to build |
 | check_package.py | Self-check for a copied package (Python standard library only) |
 | README.md | This file |
@@ -48,5 +49,5 @@ The seven analysis files cited as "01" to "07" are not part of the package and a
 
 ## Copy-complete checklist
 
-- [ ] `python check_package.py` prints `Package OK.` (it checks the files, key headings, the 134 requirements, their traceability into SAD-SDD, the version label and links).
+- [ ] `python check_package.py` prints `Package OK.` (it checks the files, key headings, the 137 requirements, their traceability into SAD-SDD, the version label and links).
 - [ ] Python 3.12 or later is installed, and CI is configured to test on 3.12.
