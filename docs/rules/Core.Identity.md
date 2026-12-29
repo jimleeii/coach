@@ -71,6 +71,4 @@ Model assignment and detailed scoring behavior are delegated to `rules/Model.Pol
 
 ## Skill Routing (Overview)
 
-High-level skill routing and the primary skill lists used for dispatch are maintained in the main orchestrator and per-subagent skill lists. Prefer using concise skill names and treat the client's installed skills folders as an external read-only source for skill usage logging and metadata validation, not as workspace content.
-
-Refer to `rules/Routing.Policy.md` for detailed routing rules and the narrowest-skill-first rule.
+Choose skills as Skill Selection in `rules/Routing.Policy.md` describes. Use each skill's own name. Treat the client's installed skills folders as an external read-only source for skill usage logging and metadata validation, not as workspace content.

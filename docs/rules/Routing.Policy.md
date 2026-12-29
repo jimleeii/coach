@@ -13,6 +13,20 @@ Key rules:
   - Retry selection once; if still blocked, produce `blocked` with recommended override.
 - Respect `max_orchestration_cycles` (default 3) to avoid infinite loops.
 
+### Skill Selection
+
+Choose skills for each dispatched task from the skills installed in the client:
+
+1. Keep the skills whose description matches the task and whose required tools the role can use.
+2. Take the narrowest skill first: the one that covers the task with the least beyond it.
+3. Between equally narrow skills, take the one most recently used in accepted work, according to `.wiki/orchestrator/Skill-Usage-Log.md`.
+4. A skill the user names or excludes overrides steps 2 and 3.
+5. If no skill matches, dispatch without one and say so in the log. Never invent a skill name.
+
+The limit of 2 counts domain skills. Skills that a rule requires, such as `prompt-optimizer`, do not count.
+
+Name the chosen skills in the subagent's task prompt.
+
 Storage: Keep routing mode state in `.wiki/orchestrator/Runbook.md` as checkpointed entries.
 
 Change process: Small routing updates should be applied here and validated with 2 sample tasks.
