@@ -421,14 +421,14 @@ Behavioral rules:
 - If no candidate at any level meets the minimum tier, mark `blocked`.
 - Always emit the `Model Selection Report` for the subagent showing which precedence branch was used and any fallback reason.
 
-Recommended spawn payload example (for orchestrator to call `runSubagent` or equivalent):
+Recommended spawn payload example (for the orchestrator to pass to the client's subagent call):
 
 ```json
 {
  "subagent": "Senior Developer",
  "task": "implement feature X",
  "criticality": "P2",
- "model": "gpt-5-mini",             // optional explicit override
+ "model": "<model-id>",             // optional explicit override
  "context": { ... }
 }
 ```
@@ -461,7 +461,7 @@ Audit and logging:
 
 Implementation notes:
 
-- Add an optional `model` parameter to the `runSubagent`/spawn API. If the platform tooling cannot be changed, include `model` in the `spawn` `context` field as a temporary measure.
+- Add an optional `model` parameter to the client's subagent call. If the client's tooling cannot be changed, include `model` in the `spawn` `context` field as a temporary measure.
 - Ensure the orchestrator performs `isAllowed()` checks: existence in catalog, capability_tier, required tool support, and criticality enforcement before accepting an override.
 - Update tests to verify: explicit override honored; override blocked by policy falls back to the next level; no override uses the role manifest, then the selected model; no allowed candidate returns `blocked`.
 
@@ -479,13 +479,13 @@ Model Selection Report
 - minimum_tier_enforced: balanced
 - effective_mode: adaptive-score-based
 - mode_source: default
-- selected_model: gpt-5.3-codex
+- selected_model: <model-a>
 - selection_reason: highest final score with strong architecture quality
 - score_weights: quality=0.60, latency=0.15, cost=0.25
 - top_candidates:
- - gpt-5.3-codex: 92.4
- - claude-sonnet: 90.8
- - gpt-5-mini: 87.1
+ - <model-a>: 92.4
+ - <model-b>: 90.8
+ - <model-c>: 87.1
 - hard_constraints_checked: tool-calling, context-window, reliability
 - fallback_used: no
 ```
@@ -500,13 +500,13 @@ Model Selection Report
 - minimum_tier_enforced: balanced
 - effective_mode: adaptive-score-based
 - mode_source: default
-- selected_model: gpt-5-mini
+- selected_model: <model-c>
 - selection_reason: best quality/latency/cost balance for implementation scope
 - score_weights: quality=0.50, latency=0.25, cost=0.25
 - top_candidates:
- - gpt-5-mini: 89.6
- - gpt-5.3-codex: 89.2
- - claude-sonnet: 87.5
+ - <model-c>: 89.6
+ - <model-a>: 89.2
+ - <model-b>: 87.5
 - hard_constraints_checked: tool-calling, context-window, reliability
 - fallback_used: no
 ```
@@ -521,12 +521,12 @@ Model Selection Report
 - minimum_tier_enforced: balanced
 - effective_mode: strict-deterministic
 - mode_source: fallback-on-failure
-- selected_model: claude-sonnet
+- selected_model: <model-b>
 - selection_reason: primary frontier model unavailable, next priority selected
 - top_candidates:
- - gpt-5.3-codex: priority_rank=1 (unavailable)
- - claude-sonnet: priority_rank=2 (selected)
- - gpt-5-mini: priority_rank=3
+ - <model-a>: priority_rank=1 (unavailable)
+ - <model-b>: priority_rank=2 (selected)
+ - <model-c>: priority_rank=3
 - hard_constraints_checked: tool-calling, context-window, reliability
 - fallback_used: yes
 - fallback_reason: provider timeout on priority_rank=1
