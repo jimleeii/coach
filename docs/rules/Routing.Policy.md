@@ -5,6 +5,7 @@ Purpose: Centralize the Orchestrator routing rules so changes do not require edi
 Key rules:
 
 - Classify each task as exactly one of `direct`, `single-agent`, `multi-agent`, or `concurrent` before dispatch; take the narrowest path that fits, in that order.
+- The mandatory code review gate in `Workflow.Policy.md` does not count toward the path: one implementer plus its review is `single-agent`.
 - Use `dispatching-parallel-agents` when 2+ independent tracks can run in parallel.
 - Limit domain skills to at most 2 per dispatched task unless explicitly requested.
 - Retry and escalation:
@@ -27,7 +28,7 @@ pseudocode_routing_classification: |
 
     # Detect architecture-level or cross-service design needs
     if mentions_system_design(request) or requires_new_components(request):
-      return 'multi-agent'  # Architect + Dev + Review
+      return 'multi-agent'  # Architect + Dev, then the review gate
 
     # Detect single-subsystem implementation tasks
     if is_feature_request(request) and scope_is_single_service(request) and not high_risk(request):

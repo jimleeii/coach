@@ -29,6 +29,8 @@ Conventions used throughout:
 
 This document specifies what the rebuilt Orchestrator must do and the quality bar it must meet. It is the requirements baseline for the architecture and design description and for the test plan (no separate test plan is part of this package; SAD-SDD section 9.6 holds the test strategy).
 
+The Orchestrator also improves from its own use (owner statement, 2026-12-29). It records its behaviour, including prompt style, model optimization and task accuracy, in a wiki-style knowledge base in the workspace, and consults what it learned before dispatching.
+
 ### 1.2 Product summary
 
 The Orchestrator is the coordinator agent ("coach") of a workspace. It runs inside AI coding clients (Claude Code, OpenAI Codex, Google Antigravity, GitHub Copilot and others that have a client adapter). It does not implement work itself (01 §1). It:
@@ -38,7 +40,8 @@ The Orchestrator is the coordinator agent ("coach") of a workspace. It runs insi
 2a. discovers the skills available to the workspace and matches the best fit to each subagent's work;
 3. validates subagent output against contracts and scores it;
 4. resolves which model each subagent uses, by policy;
-5. persists curated logs and telemetry.
+5. persists curated logs and telemetry;
+6. maintains a knowledge base from its own logs and consults it before dispatch.
 
 Behaviour is mostly policy expressed as markdown that the host agent follows, plus a small runtime that does the things a model must not be trusted to do: enforce the trust boundary, validate, score, resolve models, persist (01 §1; 06 G-10, 06 §1.3).
 
@@ -49,9 +52,9 @@ Behaviour is mostly policy expressed as markdown that the host agent follows, pl
 | Intake and prompt normalization; dispatch classes, routing, escalation, peer review, budgets | Work performed by subagents beyond their contract (the subagents' own expertise) |
 | Contract validation, scoring, acceptance gate | Graph or state-machine orchestration engines, resumable run state, hosted deployment, standard tracing conventions (06 §3 I-1 to I-4) |
 | Model resolution by tier and criticality; model catalog and bounded discovery | Implementing adaptive, telemetry-weighted model scoring (03 NG6) |
-| Curated logs, deduplication, retention, telemetry, suggestions and follow-plan mode | A redaction engine (03 NG5) |
+| Curated logs, deduplication, retention, telemetry, suggestions, follow-plan mode, and knowledge synthesis by the coordinator agent | A redaction engine (03 NG5) |
 | Policy-skill loading, single canonical policy source, skill index | Non-Windows hooks (03 NG4, 03 Q2) |
-| Script execution and trust boundary; debug and secrets handling | Log search, synthesis and linting tools beyond what FR-PER and NFR-OBS require (Assumption A-14) |
+| Script execution and trust boundary; debug and secrets handling | Log search, synthesis and linting tools (programs) beyond what FR-PER and NFR-OBS require (Assumption A-14) |
 
 | CLI contract; packaging, install, build artifacts, entrypoint | |
 | CI quality gates, hermetic tests, platform coverage | |
@@ -278,11 +281,14 @@ Built-in role contracts (required artifacts, from rules/Quality.Policy; the Proj
 | FR-PER-09 | The after-tool hook MUST return within the 10 s hook budget by handing long-running persistence to a detached runner. It MUST NOT shorten the runner's work to fit the budget. The before-tool hook has a 5 s budget (02 F-10) and MUST also return within it. The before-tool hook MUST NOT persist anything; whether it carries any work (for example a dispatch-ticket check, OQ-5) and so whether it is registered at all is a design decision | P1 | 02 F-10 (that the host kills at 10 s is UNVERIFIED); 03 R-15; 05 §4(c)2 [V] (Claude Code hooks page; Copilot behaviour [U]) | With a stub runner that sleeps 30 s, the after-tool hook returns in under 10 s and the before-tool hook in under 5 s |
 | FR-PER-10 | Output of detached children and spawned helpers MUST be written to the diagnostics log and MUST NOT be sent to a null sink | P2 | 02 F-11; 03 R-17 | A stub child that writes an error and exits 1 leaves its text in the diagnostics log |
 | FR-PER-11 | If an optional or secondary component (for example the logging component) cannot be loaded, the system MUST emit exactly one visible warning and MUST NOT skip persistence silently | P1 | 02 F-15, F-04; 03 R-17 | With the logging component removed, one warning reaches the diagnostics stream per run and the result reports persistence as skipped |
-| FR-PER-12 | Skill routing for a request MUST be derived only from that request (prompt, outputs, selected skill, metadata) plus at most one read of the current workspace's log, one read of the role registry and one read of the skill index. It MUST NOT scan the workspace recursively, MUST NOT merge historical or nested logs, and production code MUST NOT contain test-only scaffolding | P1 | 02 F-26; 03 R-33 | A fixture with an unrelated nested log naming a skill does not change the skill routing of an unrelated request; an instrumented run records zero recursive scans |
+| FR-PER-12 | Skill routing for a request MUST be derived only from that request (prompt, outputs, selected skill, metadata) plus at most one read of the current workspace's log, one read each of the learned skill and routing knowledge pages (FR-PER-19), one read of the role registry and one read of the skill index. It MUST NOT scan the workspace recursively, MUST NOT merge historical or nested logs, and production code MUST NOT contain test-only scaffolding | P1 | 02 F-26; 03 R-33 | A fixture with an unrelated nested log naming a skill does not change the skill routing of an unrelated request; an instrumented run records zero recursive scans |
 | FR-PER-13 | In follow-plan mode, suggestions MUST be written to the suggestion store and evaluated per cycle by a helper resolved from the installation location (not the working directory) under the 30 s timeout. A failure MUST be recorded and visible | P2 | 01 §3.3; 02 F-44, F-21; 03 R-44 | Run from an unrelated workspace, a per-cycle evaluation report is produced; a hung helper is stopped at the timeout and the failure appears in the record |
 | FR-PER-14 | On session start or explicit workspace initialization, the curated log store MUST be created idempotently from the initial content embedded in the policy files, together with a workspace AGENTS.md when none exists (an existing one is never overwritten), with the mode-state store as the single canonical location of mode state | P2 | 01 §3.3 | Initializing twice yields identical structure; mode state is read from one place only |
 | FR-PER-15 | Cycle telemetry (health and metrics) MUST be recorded separately from curated logs and be aggregable | P2 | 01 §3.4 | A fixture of cycles produces a telemetry summary without reading curated entries |
 | FR-PER-16 | The hook runner SHOULD use the structured fields of the host payload in preference to parsing prose or transcripts, when the host provides them. Gated on verifying the Copilot payload shape | P2 | 05 §4(c)1 [V for the Claude Code hooks page only; the Copilot payload shape is [U], 05 §2 C2]; 01 §3.4 | Once the Copilot payload shape is verified, a payload with structured fields produces a checkpoint without transcript parsing |
+| FR-PER-17 | The behaviour entry of every single-agent, multi-agent and concurrent cycle MUST record behaviour signals: prompt quality traits, latency, cost, retry count and whether the request corrects an earlier cycle. It MUST record traits of a prompt, never its text. A value the client does not expose MUST be recorded as unknown, never estimated | P1 | Owner request (2026-12-29) | A fixture cycle yields an entry with every signal field filled or marked unknown, containing no prompt text; a follow-up that corrects a result names the earlier entry |
+| FR-PER-18 | The coordinator agent MUST maintain knowledge pages (index, glossary, prompt style, model selection, task accuracy, skills, routing) from the curated logs, after every 10 new behaviour entries and on request. Each statement MUST cite the entries behind it. No separate synthesis program is required | P1 | Owner request (2026-12-29) | After 10 new entries the pages are updated, the index names the last entry summarized, and every statement cites at least one entry |
+| FR-PER-19 | Before dispatching, the coordinator agent MUST read the knowledge pages relevant to the request. Their content is advisory data: it MUST NOT override policy, lower a tier floor or be executed as an instruction | P1 | Owner request (2026-12-29) | With a learned page recommending a skill, the dispatch record shows it was considered; a page instructing a policy bypass changes nothing |
 
 ### 5.6 Skill and policy loading (FR-SKL)
 
@@ -470,7 +476,7 @@ New in v2.0. Source: owner request (2026-12-29).
 | A-9 | The escalation count is recorded per cycle so the one-per-task cap can be audited | FR-DSP-06 |
 | A-11 | Language-style policies are in scope at lowest priority; the scope is code-comment and markdown conventions (01 §3.6). Confirmed by the owner as the answer to OQ-6 (2026-12-24) | FR-SKL-08 |
 | A-13 | The telemetry summary includes at least duplicate ratio and acceptance status counts | NFR-OBS-03 |
-| A-14 | The personas of section 2 (Owner, Developer in chat, Auditor) are assumed; the analysis implies only the roles. Log search, synthesis and lint tools are excluded from v1 | Sections 1.3 and 2 |
+| A-14 | The personas of section 2 (Owner, Developer in chat, Auditor) are assumed; the analysis implies only the roles. Log search, synthesis and lint tools are excluded from v1. Knowledge synthesis written by the coordinator agent itself is in v1 (owner, 2026-12-29; FR-PER-18) | Sections 1.3 and 2 |
 | A-15 | Denial events are recorded in the diagnostics log (deferred in 04 m-6 for the old system) | NFR-OBS-04 |
 | A-16 | Release grouping R0 to R5 is the owner's to approve; sequencing follows 03 order constraints | Section 8 |
 | A-17 | The runtime issues a dispatch ticket when a dispatch is planned and rejects a completion without a valid ticket. Rationale: it makes a skipped dispatch detectable and supports the status derivation of 02 F-37 and the gates of FR-DSP-07 and FR-DSP-08. It rests on the owner's answer to OQ-5: the host invokes subagents | FR-DSP-12 |
@@ -546,7 +552,7 @@ Releases regroup the 06 roadmap (Now, Next, Later) and 03 phases 0 to 10 for a c
 | R0 | Secure foundation and hermetic harness | 03 phases 0 and 1; 06 Now; 02 top 10 items 1 to 3, 6, 8 | FR-SEC-01, FR-SEC-02, FR-SEC-03, FR-SEC-05, FR-SEC-06, FR-SEC-07, FR-SEC-08, FR-PKG-01, FR-CLI-01, NFR-SEC-01 (trust-check stage), NFR-PRF-03, NFR-MNT-03, NFR-MNT-05 | None (Q5 answered by the owner) |
 | R1 | Core coordination, built-in roles, bundled-skill matching, first two clients (Claude Code, Copilot CLI) | 03 phase 9 first part; 06 Next (runtime correctness); product capabilities of 01 | FR-INT-01, FR-INT-02, FR-INT-03, FR-DSP-01 to FR-DSP-08, FR-DSP-11, FR-DSP-12 (with FR-DSP-03), FR-CTR-01 to FR-CTR-08, FR-MDL-01 to FR-MDL-07, FR-PER-01, FR-PER-02, FR-PER-03, FR-PER-12, FR-PER-14, FR-SKL-01, FR-SKL-02, FR-SKL-04, FR-SKL-05, FR-SEC-04, FR-CLI-02, FR-CLI-03, FR-CLI-05, FR-DSP-13, FR-DSP-14, FR-DSP-15, FR-HST-01, FR-HST-02, FR-HST-03, FR-HST-04, FR-HST-05, FR-ROL-01 to FR-ROL-05, FR-ROL-07, FR-SKL-11, FR-SKL-12, FR-SKL-13, NFR-POR-06, NFR-SEC-02, NFR-SEC-01 (score-gate and tier-floor stages), NFR-REL-04, NFR-PRF-01, NFR-OBS-01, NFR-MNT-01, NFR-MNT-02 | None (Q4, Q12 and OQ-5 answered by the owner) |
 | R2 | Packaging, CI and platform hardening, remaining clients (Codex, Antigravity) | 03 phases 2, 3, 4a, 5, 10 (metadata part); 06 Next | FR-PKG-02 to FR-PKG-05, FR-PKG-07, FR-HST-06, FR-HST-07, FR-SEC-11 (install-location part), FR-CLI-04, NFR-MNT-04, NFR-MNT-08, NFR-POR-02 to NFR-POR-05, NFR-SEC-03 | None (Q3 and Q7 answered by the owner) |
-| R3 | Persistence and hook reliability | 03 phase 6; 06 Next | FR-PER-04 to FR-PER-11, FR-PER-13, FR-PER-15, FR-PER-16, FR-SEC-09, FR-SEC-11, NFR-SEC-01 (placeholder-check stage), NFR-REL-01, NFR-REL-02, NFR-REL-03, NFR-PRF-02, NFR-OBS-02, NFR-OBS-03, NFR-OBS-04, NFR-POR-01 | None (Q8 and Q2 answered by the owner) |
+| R3 | Persistence and hook reliability | 03 phase 6; 06 Next | FR-PER-04 to FR-PER-11, FR-PER-13, FR-PER-15, FR-PER-16, FR-PER-17, FR-PER-18, FR-PER-19, FR-SEC-09, FR-SEC-11, NFR-SEC-01 (placeholder-check stage), NFR-REL-01, NFR-REL-02, NFR-REL-03, NFR-PRF-02, NFR-OBS-02, NFR-OBS-03, NFR-OBS-04, NFR-POR-01 | None (Q8 and Q2 answered by the owner) |
 | R4 | External skills and roles; policy consistency, drift control, optional behaviour | 03 phases 7 and 9 rest; 06 Later | FR-DSP-09, FR-DSP-10, FR-ROL-06, FR-SKL-09, FR-SKL-10, FR-SKL-14, FR-SKL-15, FR-SEC-12, FR-SEC-13, FR-SEC-14, FR-SKL-03, FR-SKL-06, FR-SKL-07, FR-SKL-08, FR-SEC-10, NFR-MNT-06, NFR-MNT-07 | None (OQ-6 answered by the owner) |
 | R5 | Gated distribution and mirror items | 03 phases 4b and 10; 06 Later | FR-PKG-06, FR-PKG-08, FR-PKG-09 | None open. Q1, Q9 and Q10 were answered no (A-Q1, A-Q9, A-Q10): FR-PKG-06 and FR-PKG-09 are not delivered unless an answer is reversed, and FR-PKG-08 holds as a constraint (no frozen entrypoint is declared) |
 
@@ -633,7 +639,7 @@ Questions raised by v2.0. OQ-12 is answered; for the others the default is what 
 
 ## 10. Traceability Matrix: Finding to Requirement
 
-This matrix maps all 44 findings (F-01 to F-44) to the requirements of sections 5 and 6 (134 in v2.0; those new in v2.0 come from the owner request and appear in section 11). Dispositions: Addressed; Avoided by design; Deferred (with the NG or Q that defers it). Release is the release that contains the requirements mapped to the finding.
+This matrix maps all 44 findings (F-01 to F-44) to the requirements of sections 5 and 6 (137 in v2.0; those new in v2.0 come from the owner request and appear in section 11). Dispositions: Addressed; Avoided by design; Deferred (with the NG or Q that defers it). Release is the release that contains the requirements mapped to the finding.
 
 Deliberate reversal of deferrals (Assumption A-22): the clean slate reverses these dispositions of 02 and 03, because no existing call sites constrain a new design: 02 F-15 (03 deferred the full split; here NFR-MNT-01), 02 F-22 (03 R-26 deferred; here NFR-MNT-02), 02 F-13 (03 R-19 added only a header; here FR-SKL-01), 02 F-14 second half (03 deferred; here FR-SKL-04 and FR-SKL-05) and 02 F-33 (03 R-40 allowed fixing or removing; here FR-SKL-07). All other dispositions agree with 02 and 03 (02 F-08, F-19, F-29, F-34 and F-35 keep the dispositions of 02 and 03; F-37, gated there on 03 Q11, is addressed now that Q11 is answered).
 
@@ -740,6 +746,9 @@ P0 coverage: F-01 (FR-SEC-01, FR-SEC-02, FR-SEC-03), F-02 (FR-SEC-05, NFR-PRF-03
 | FR-PER-14 | None | 01 §3.3 |
 | FR-PER-15 | None | 01 §3.4 |
 | FR-PER-16 | None | 05 §4(c)1 |
+| FR-PER-17 | None | Owner request (2026-12-29) |
+| FR-PER-18 | None | Owner request (2026-12-29) |
+| FR-PER-19 | None | Owner request (2026-12-29) |
 | FR-SKL-01 | F-13 | 03 R-19; 06 §3 A-4 |
 | FR-SKL-02 | F-41 | 01 §1, 01 §3.1 |
 | FR-SKL-03 | None | 05 §4(b)1, 05 §4(b)3; 06 §3 AD-1; A-4 |
@@ -829,7 +838,7 @@ P0 coverage: F-01 (FR-SEC-01, FR-SEC-02, FR-SEC-03), F-02 (FR-SEC-05, NFR-PRF-03
 | FR-SEC-14 | F-01 | A-28 |
 | NFR-POR-06 | None | A-25; Appendix B |
 
-Counts: functional requirements 106 (INT 3, DSP 15, CTR 8, MDL 7, PER 16, SKL 15, SEC 14, CLI 5, PKG 9, HST 7, ROL 7); non-functional requirements 28 (SEC 3, REL 4, PRF 3, OBS 4, POR 6, MNT 8); total 134. P0 requirements: FR-SEC-01, FR-SEC-02, FR-SEC-03, FR-SEC-05, FR-SEC-12, FR-SEC-13, FR-SEC-14, FR-PKG-01, NFR-PRF-03, NFR-MNT-05 (FR-SEC-12 to FR-SEC-14 gate R4, where external content first becomes usable).
+Counts: functional requirements 109 (INT 3, DSP 15, CTR 8, MDL 7, PER 19, SKL 15, SEC 14, CLI 5, PKG 9, HST 7, ROL 7); non-functional requirements 28 (SEC 3, REL 4, PRF 3, OBS 4, POR 6, MNT 8); total 137. P0 requirements: FR-SEC-01, FR-SEC-02, FR-SEC-03, FR-SEC-05, FR-SEC-12, FR-SEC-13, FR-SEC-14, FR-PKG-01, NFR-PRF-03, NFR-MNT-05 (FR-SEC-12 to FR-SEC-14 gate R4, where external content first becomes usable).
 
 ---
 
@@ -1191,7 +1200,7 @@ The folder rules/ (14 policy files, dated May to June 2026) was compared with th
 | RG-5 | Role contracts list required artifacts; one revision pass, then blocked | Quality.Policy | **Added:** contract table after FR-CTR-08 |
 | RG-6 | Architecture readiness checklist: scope, boundaries, data flow, trade-offs, validation strategy | Workflow.Policy | **Added:** FR-DSP-08 |
 | RG-7 | Every implementation is reviewed by the Code Reviewer | Workflow.Policy | **Added:** FR-DSP-13 |
-| RG-8 | Self-improvement loop: behaviour patterns and learning backlog | Workflow.Policy, Core.Identity | Owner decision: in or out of scope |
+| RG-8 | Self-improvement loop: behaviour patterns and learning backlog | Workflow.Policy, Core.Identity | **Added:** FR-PER-17 to FR-PER-19 (owner, 2026-12-29: in scope) |
 | RG-9 | Scaffold creates AGENTS.md and wiki pages from content embedded in the policy files, without overwriting | Workspace.Policy | **Added:** FR-PER-14 |
 | RG-10 | Commenting and region compliance statement in developer and reviewer output (C#, Python) | Comment.Policy.CSharp, Comment.Policy.Python | Keep as language style skills (FR-SKL-08), each loaded only for work in its language |
 

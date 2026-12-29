@@ -46,76 +46,57 @@ When user-supplied content is about to be appended to wiki logs via `log_prompt.
 
 ## Validation Logic
 
-### Placeholder Detection Pattern
+### Placeholder Detection Patterns
 
-```regex
-# Matches: ${VAR}, $VAR, {{VAR}}, {VAR}, [VAR], [FIXME], {{TODO}}
-(?:\$\{[A-Z_][A-Z_0-9]*\}|\$[A-Z_][A-Z_0-9]*|\{\{[A-Z_][A-Z_0-9]*\}\}|\{[A-Z_][A-Z_0-9]*\}|\[[A-Z_][A-Z_0-9]*\])
-```
-
-### Common Placeholder Names (High-Confidence Unmapped Tokens)
-
-Patterns that strongly suggest unresolved templates:
-
-```python
-UNRESOLVED_PATTERNS = [
-    r"\{\{CYCLE_ID\}\}",
-    r"\{\{TIMESTAMP.*\}\}",
-    r"\{\{.*_ID\}\}",
-    r"\{\{TODO.*\}\}",
-    r"\{\{FIXME.*\}\}",
-    r"\[FILL_ME_IN\]",
-    r"\[PLACEHOLDER\]",
-    r"\[TODO.*\]",
-    r"\[FIXME.*\]",
-    r"\$\{[A-Z_][A-Z_0-9]*\}",  # Unresolved shell var
-]
-```
+Names are upper case, so lower-case text such as `{id}`, `<br>` or a Markdown link is not a token. `$`, `{}` and `{{}}` tokens match any upper-case name. `[]` and `<>` tokens match only common placeholder names, so log tags such as `[INFO]` pass.
 
 ### Implementation Pattern
 
 ```python
+import os
 import re
-from typing import Tuple, List
+import sys
+from typing import Dict, List, Tuple
+
+NAME = r"[A-Z_][A-Z_0-9]*"
+COMMON = r"(?:PLACEHOLDER|TODO|FIXME|FILL_ME_IN)"
+
+UNRESOLVED_PATTERN = re.compile(
+    rf"\$\{{{NAME}\}}"                  # ${VAR}
+    rf"|\${NAME}\b"                      # $VAR
+    rf"|\{{\{{{NAME}(?::[^{{}}]*)?\}}\}}"  # {{VAR}}, {{TODO: text}}
+    rf"|\{{{NAME}\}}"                    # {VAR}
+    rf"|\[{COMMON}(?::[^\]]*)?\]"        # [FIXME], [TODO: text]
+    rf"|<{COMMON}>"                      # <PLACEHOLDER>
+)
+
+
+def placeholder_mode(allow_placeholders: bool = False) -> str:
+    """The environment variable overrides the flag; the default is strict."""
+    mode = os.environ.get("ORCHESTRATOR_PLACEHOLDER_MODE", "").strip().lower()
+    if mode in ("strict", "warn", "permissive"):
+        return mode
+    return "warn" if allow_placeholders else "strict"
+
 
 def check_unresolved_tokens(content: str, allow_placeholders: bool = False) -> Tuple[bool, List[str]]:
     """Check for unresolved template tokens.
-    
+
     Args:
         content: User-supplied text to check
-        allow_placeholders: If True, only warn; if False, reject
-    
+        allow_placeholders: Warn instead of rejecting, unless the environment variable sets a mode
+
     Returns:
         (is_valid, list_of_unresolved_tokens_found)
     """
-    unresolved_patterns = [
-        r"\{\{CYCLE_ID\}\}",
-        r"\{\{TIMESTAMP.*\}\}",
-        r"\{\{.*_ID\}\}",
-        r"\{\{TODO.*\}\}",
-        r"\{\{FIXME.*\}\}",
-        r"\[FILL_ME_IN\]",
-        r"\[PLACEHOLDER\]",
-        r"\[TODO.*\]",
-        r"\[FIXME.*\]",
-        r"\$\{[A-Z_][A-Z_0-9]*\}",
-    ]
-    
-    found_tokens = []
-    for pattern in unresolved_patterns:
-        matches = re.findall(pattern, content, re.IGNORECASE)
-        found_tokens.extend(matches)
-    
-    if not found_tokens:
+    found = UNRESOLVED_PATTERN.findall(content)
+    if not found:
         return True, []
-    
-    if allow_placeholders:
-        # Warn but allow
-        print(f"WARNING: Unresolved tokens in content: {found_tokens}", file=sys.stderr)
-        return True, found_tokens
-    else:
-        # Reject
-        return False, found_tokens
+
+    mode = placeholder_mode(allow_placeholders)
+    if mode == "warn":
+        print(f"WARNING: Unresolved tokens in content: {found}", file=sys.stderr)
+    return mode != "strict", found
 ```
 
 ## Integration Points
@@ -127,14 +108,14 @@ Before rendering and appending, validate all fields:
 ```python
 def _validate_fields(fields: Dict[str, str], allow_placeholders: bool = False) -> Tuple[bool, List[str]]:
     """Validate all fields for unresolved tokens."""
-    all_unresolved = []
+    all_valid, all_unresolved = True, []
     for key, value in fields.items():
         is_valid, tokens = check_unresolved_tokens(value, allow_placeholders)
         if not is_valid:
-            print(f"ERROR: Field '{key}' contains unresolved tokens: {tokens}")
-            return False, tokens
+            all_valid = False
+            print(f"ERROR: Field '{key}' contains unresolved tokens: {tokens}", file=sys.stderr)
         all_unresolved.extend(tokens)
-    return not any(all_unresolved), all_unresolved
+    return all_valid, all_unresolved
 ```
 
 ### 2. `hooks/log_hooks.py` (Cycle Logging)
@@ -167,7 +148,7 @@ def log_cycle(..., allow_placeholders: bool = False):
     3. default is `strict`
 - In `strict` mode, unresolved tokens in metadata cause an early structured rejection with `action: rejected-unresolved-tokens`, `reason: Metadata contains unresolved template tokens`, and included `placeholder_mode` + `unresolved_tokens` fields.
 - In `warn` mode, unresolved metadata tokens are logged as warnings and persistence continues.
-- In `permissive` mode, unresolved metadata tokens are allowed (with warning output).
+- In `permissive` mode, unresolved metadata tokens are allowed without a warning.
 - When `allow_placeholders=True`, `log_cycle()` also forwards `--allow-placeholders` to `scripts/log_prompt.py` so hook-layer and append-layer behavior stay aligned.
 
 ### 3. Template Rendering
@@ -178,11 +159,12 @@ When rendering structured evidence or cycle metadata, auto-populate known tokens
 def render_template(template_str: str, context: Dict[str, Any]) -> str:
     """Render template with context, then check for remaining unresolved tokens."""
     # Render all known tokens
-    rendered = template_str.format_map({
-        'CYCLE_ID': context.get('cycle_id', ''),
-        'TIMESTAMP': context.get('timestamp', ''),
-        'TIMESTAMP_ISO': context.get('timestamp_iso', ''),
-    })
+    # A token with no value stays in place, so the check below rejects it
+    rendered = re.sub(
+        r"\{\{(CYCLE_ID|TIMESTAMP|TIMESTAMP_ISO)\}\}",
+        lambda m: str(context.get(m.group(1).lower()) or m.group(0)),
+        template_str,
+    )
     
     # Check for unresolved tokens after rendering
     is_valid, unresolved = check_unresolved_tokens(rendered)
@@ -235,7 +217,7 @@ Tests MUST validate:
 6. ✓ Multiple unresolved tokens are reported together
 7. ✓ `--allow-placeholders` flag warns but accepts (warn mode)
 8. ✓ Resolved tokens (`"cycle-123"` instead of `{{CYCLE_ID}}`) are accepted
-9. ✓ Partial token matches (e.g., `{{not_a_token}}` without underscores) are accepted (no false positives)
+9. ✓ Partial token matches (e.g., lower-case `{{not_a_token}}`) are accepted (no false positives)
 10. ✓ Environment variable override works (`ORCHESTRATOR_PLACEHOLDER_MODE=permissive`)
 
 See `hooks/test_placeholder_validation.py` for comprehensive test coverage.

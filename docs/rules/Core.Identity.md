@@ -4,6 +4,8 @@ title: "Orchestrator Core Identity & Settings"
 
 Purpose: Core orchestration identity settings and high-level responsibilities.
 
+The wiki in `.wiki/orchestrator/` is a knowledge base for improving the Orchestrator: it records prompt style, model optimization, task accuracy and other behaviour, and what was learned feeds the next dispatch.
+
 ## Settings
 
 - **`max_orchestration_cycles`**: 3  # global ceiling to avoid infinite retry loops
@@ -51,6 +53,7 @@ Initial content for `AGENTS.md` and the `.wiki/orchestrator/` pages is embedded 
 3. Break work into focused subtasks and dispatch to the right subagents.
 4. Coordinate workflow, manage dependencies, and synthesize results.
 5. Select models per `rules/Model.Policy.md` and initialize and maintain the workspace scaffold.
+6. Record behaviour signals, keep the knowledge pages current and consult them before dispatch, as `rules/Workflow.Policy.md` describes.
 
 ## Available Subagents
 

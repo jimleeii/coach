@@ -23,12 +23,12 @@ Scripts may be executed from **only** the following paths, relative to a trusted
 
 ### Blocked Script Locations (Deny)
 
-Scripts **must NOT** be executed from:
+The allowlist decides. A trusted root may sit under a home directory (a repository checkout or `%USERPROFILE%\.copilot\skills`), and a script in its allowlisted folders may run. Outside those folders, scripts **must NOT** be executed, including from:
 
 - System paths (`/bin`, `/usr/bin`, `/usr/local/bin`, etc. on Unix; `C:\Windows`, `C:\Program Files`, etc. on Windows)
 - User home directories (`~`, `$HOME`, `%USERPROFILE%`, etc.)
 - Temporary directories (`/tmp`, `/var/tmp`, `C:\Temp`, etc.)
-- Absolute paths outside the repository root
+- Absolute paths outside every trusted root
 - Network-mounted or non-existent paths
 
 ## Validation Logic
@@ -39,7 +39,7 @@ When `run_script(path)` is invoked:
 2. **Take the trusted roots** from explicit configuration (`ORCHESTRATOR_REPO_ROOT`), the package root, and the workspace. Never derive a root from the script's own path or its enclosing repository.
 3. **Normalize** the path: resolve `.`, `..`, and links to an absolute canonical form.
 4. **Check the allowlist**: permit only if the resolved path is inside `skills/`, `scripts/`, or `test-scripts/` of a trusted root.
-5. **Links**: in `strict-no-symlinks`, reject any path that passes through a link.
+5. **Links**: in `strict-no-symlinks`, reject any path that passes through a link. The PowerShell pattern rejects links in every mode, because Windows PowerShell cannot resolve link targets reliably.
 
 For `run_skill_script()`, also require that the skill name is a single path component and that the script resolves inside that skill's folder.
 
@@ -60,7 +60,9 @@ def trust_mode() -> str:
     return mode if mode in MODES else "strict-no-symlinks"
 
 
-def validate_script_path(script_path: str, roots: list[Path]) -> tuple[bool, str]:
+def validate_script_path(
+    script_path: str, roots: list[Path], skill_name: str | None = None
+) -> tuple[bool, str]:
     """roots: configured, package, and workspace roots. Never derived from script_path."""
     try:
         given = Path(script_path).absolute()
@@ -71,8 +73,14 @@ def validate_script_path(script_path: str, roots: list[Path]) -> tuple[bool, str
     if trust_mode() == "strict-no-symlinks" and os.path.normcase(str(given)) != os.path.normcase(str(resolved)):
         return False, f"Path uses a link or is not canonical: {given}"
 
+    folders = ALLOWED
+    if skill_name is not None:  # run_skill_script()
+        if skill_name in ("", ".", "..") or Path(skill_name).name != skill_name:
+            return False, f"Skill name is not a single path component: {skill_name}"
+        folders = (f"skills/{skill_name}",)
+
     for root in roots:
-        for name in ALLOWED:
+        for name in folders:
             if resolved.is_relative_to(root.resolve() / name):
                 return True, ""
 
@@ -161,8 +169,8 @@ Tests MUST validate:
 1. ✓ Allowed paths (within `skills/`, `scripts/`, `test-scripts/`) execute successfully
 2. ✓ Blocked absolute paths outside the repository are rejected
 3. ✓ Path traversal attempts (e.g., `scripts/../../../etc/passwd`) are rejected
-4. ✓ User home directory paths are rejected
-5. ✓ Temporary directory paths are rejected
+4. ✓ User home directory paths outside the allowlist are rejected
+5. ✓ Temporary directory paths outside the allowlist are rejected
 6. ✓ Relative paths that resolve outside the allowlist are rejected
 7. ✓ Symlink resolution behavior is as documented (if strict-no-symlinks mode is implemented)
 8. ✓ An unknown or empty trust mode blocks a script outside the allowlist

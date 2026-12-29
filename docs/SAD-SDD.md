@@ -7,7 +7,7 @@
 | Date | 2026-12-29 |
 | Change history | CHANGELOG.md in this folder (drafting history and the PRD defect log PD-1 to PD-19) |
 | Author role | Software Architect |
-| Requirements baseline | The companion PRD-SRS (draft v2.0, 134 requirements). Its IDs are used unchanged: FR-INT/DSP/CTR/MDL/PER/SKL/SEC/CLI/PKG-nn, NFR-SEC/REL/PRF/OBS/POR/MNT-nn, PG-n, PNG-n, C-n (constraints, written "PRD C-n" here), A-n (A-1 to A-24), A-Qn, A-OQ1, A-OQ2, RK-n, D-n (dependencies, written "PRD D-n"), S-n (stakeholders), Q1 to Q12, OQ-1 to OQ-6 |
+| Requirements baseline | The companion PRD-SRS (draft v2.0, 137 requirements). Its IDs are used unchanged: FR-INT/DSP/CTR/MDL/PER/SKL/SEC/CLI/PKG-nn, NFR-SEC/REL/PRF/OBS/POR/MNT-nn, PG-n, PNG-n, C-n (constraints, written "PRD C-n" here), A-n (A-1 to A-24), A-Qn, A-OQ1, A-OQ2, RK-n, D-n (dependencies, written "PRD D-n"), S-n (stakeholders), Q1 to Q12, OQ-1 to OQ-6 |
 | Background reference | Seven analysis files of an earlier implementation, cited by number (01 to 07). They are not part of this package: every cited item is summarised in PRD-SRS Appendix A |
 
 Conventions:
@@ -147,7 +147,7 @@ The analysis does not say how subagents are invoked mechanically. This design as
 
 ### 3.3 Scope
 
-In and out of scope follow PRD §1.3. Log search, synthesis and lint tools are out (PRD A-14). The design adds no capability beyond PRD §5 and §6.
+In and out of scope follow PRD §1.3. Log search, synthesis and lint programs are out (PRD A-14); knowledge synthesis is coordinator-agent behaviour (C-38, FR-PER-18). The design adds no capability beyond PRD §5 and §6.
 
 ---
 
@@ -375,8 +375,9 @@ Session start (FR-PER-14, FR-SKL-07). The hook-to-runner step is a detached proc
 | C-35 | Skill Discovery | Explicit bounded refresh over declared sources; safe parsing; writes the per-user index | Refresh operation of C-04; uses C-33 | FR-SKL-09, FR-SKL-10, FR-SKL-15, FR-SEC-14 |
 | C-36 | Skill Matcher | Filters and orders index entries per dispatched role; dry-run match operation; overrides | Called by C-06 and C-04 | FR-SKL-11, FR-SKL-12, FR-SKL-13, FR-SKL-14 |
 | C-37 | Approval Store | Per-user approvals bound to content digests, outside every workspace; re-checks digests at plan time; fails closed | Called by C-34, C-35, C-36 | FR-SEC-12, FR-SEC-13 |
+| C-38 | Knowledge Keeper (agent behaviour, no runtime code) | The coordinator agent records behaviour signals, writes the knowledge pages from the curated logs and reads the relevant ones before dispatch; page content is advisory data | Coordinator agent, following the workflow policy; reads and writes the curated log store | FR-PER-17, FR-PER-18, FR-PER-19 |
 
-Count: 37 components. Every component maps to at least one requirement (reverse check in section 13.2).
+Count: 38 components. Every component maps to at least one requirement (reverse check in section 13.2).
 
 ### 5.4 Requirement ownership: packaging (FR-PKG) and persistence (FR-PER)
 
@@ -412,6 +413,9 @@ Each requirement has one owning component, accountable for the acceptance criter
 | FR-PER-14 | C-21 | Idempotent creation; triggers: initialize operation, session-start hook event (Windows) and every plan phase before its first write | Curated log store |
 | FR-PER-15 | C-16 | Cycle metrics recorded by C-04 at completion; summary operation reads telemetry only | Telemetry |
 | FR-PER-16 | C-19 | Structured payload fields only once the Copilot shape is verified; transcript otherwise | After-tool hook |
+| FR-PER-17 | C-38 | Signal fields in the behaviour entry format; unknown when the client exposes no value | Curated log store |
+| FR-PER-18 | C-38 | Pages rewritten every 10 new behaviour entries or on request; index holds the last entry summarized | Knowledge pages |
+| FR-PER-19 | C-38 | Bounded read of the relevant pages before dispatch; advisory only | Knowledge pages; before dispatch |
 
 ### 5.5 Clients, roles and skills (new in v2.0)
 
@@ -930,8 +934,8 @@ Formats (Assumption D-A-6): curated pages are append-only markdown; telemetry an
 | Item | Design | Source |
 |---|---|---|
 | Location | One workspace-local directory, created by C-21 from content embedded in the policy files; ignore rule created at initialization | FR-PER-14, FR-SEC-06; 01 §3.3; 02 F-20 |
-| Content | Checkpoint pages, transcript area, skill-routing page, mode-state document (single canonical location) | 01 §3.3, §3.4; FR-PER-14 |
-| Writer | C-15 only (C-19 writes transcripts through C-15) | NFR-MNT-01 |
+| Content | Checkpoint pages, transcript area, skill-routing page, knowledge pages, mode-state document (single canonical location) | 01 §3.3, §3.4; FR-PER-14 |
+| Writer | C-15 only (C-19 writes transcripts through C-15); knowledge pages and signal fields are written by the agent (C-38) | NFR-MNT-01; FR-PER-18 |
 | Append safety | Appends may come from more than one process (gateway complete phases, detached runners); append locking is added only if the concurrent-writer test planned in PRD A-8 shows a need (UNVERIFIED) | FR-PER-06; 02 F-32 |
 | Exclusive prompt location | Prompts and transcripts are persisted nowhere else, with exactly two bounded exceptions: opt-in debug output in the diagnostics location (C-23, FR-SEC-05) and the short-lived per-run transcript snapshot, deleted after it is read (C-18, C-19, FR-PER-07) | PG-1, FR-SEC-06, NFR-SEC-02, NFR-PRF-03 |
 
@@ -1930,6 +1934,9 @@ PRD open questions OQ-1 to OQ-6 (all answered by the owner on 2026-12-24: OQ-1, 
 | FR-PER-14 | C-21 (triggered by the gateway's initialize operation and plan phase and, on session start, by the hook entry through the detached runner); curated log store | 5.2, 5.4, 7.2.1 |
 | FR-PER-15 | C-16; TELEMETRY_EVENT | 7.2.2 |
 | FR-PER-16 | C-19, C-18; T-S-04; Claude Code shape [V], Copilot shape [U] | 6.3, 8.6, 12.2 |
+| FR-PER-17 | C-38 | 5.3, 7.2.1 |
+| FR-PER-18 | C-38 | 5.3, 7.2.1 |
+| FR-PER-19 | C-38 | 5.3, 7.2.1 |
 | FR-SKL-01 | C-02, C-31; ADR-07; CG-13 | 5.3, 10 |
 | FR-SKL-02 | C-01, C-31; ADR-07; T-T-03 | 5.3, 8.6 |
 | FR-SKL-03 | C-02, C-29; CG-10 (PRD A-4) | 9.5 |
@@ -2019,12 +2026,12 @@ PRD open questions OQ-1 to OQ-6 (all answered by the owner on 2026-12-24: OQ-1, 
 | FR-SEC-14 | C-35; ADR-28; CG-24 | 5.5 |
 | NFR-POR-06 | C-33; CG-22 | 5.5, 9.5 |
 
-Counts: 106 functional and 28 non-functional requirements, 134 rows, matching the PRD requirement tables and PRD §11.
+Counts: 109 functional and 28 non-functional requirements, 137 rows, matching the PRD requirement tables and PRD §11.
 
 ### 13.2 Reverse check: components without a requirement
 
 | Component | Requirements (from section 5.3) |
 |---|---|
-| C-01 to C-37 | Every component lists at least one PRD requirement in section 5.3 and appears in the forward matrix above; the component set named for each requirement in section 13.1 equals the set of components whose section 5.3 row lists it |
+| C-01 to C-38 | Every component lists at least one PRD requirement in section 5.3 and appears in the forward matrix above; the component set named for each requirement in section 13.1 equals the set of components whose section 5.3 row lists it |
 
 No component lacks a requirement. No component exists only by assumption: the components whose detail is assumption-driven (C-04 two-phase request D-A-3, C-06 ticket D-A-13, C-18 snapshot D-A-15, C-32 ledger D-A-18, C-28 install operation D-A-19) each serve listed requirements (FR-CLI-05, FR-DSP-12, FR-PER-07, FR-INT-02, FR-PKG-07). C-25 is optional (PRD A-21) and serves FR-SEC-09 when present.

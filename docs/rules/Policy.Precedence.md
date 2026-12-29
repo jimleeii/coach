@@ -16,7 +16,7 @@ Policy Precedence (highest → lowest)
 Guidance
 
 - When two policies conflict, apply the higher-precedence rule. When the order does not settle it, prefer the more restrictive reading.
-- User instructions direct the work within these limits. A user instruction does not lift an enforced gate (security, quality, minimum model tier).
+- User instructions direct the work within these limits. A user instruction does not lift an enforced gate (security, quality, minimum model tier). The one exception is the one-run tier override for `P1` and `P2` in `Model.Policy.md`.
 - Surface the conflict to the user and name the rule that applies.
 - Where a policy allows an override, record the reason, approver (user or operator) and timestamp.
 - Provide tie-break examples and test cases in the rules' unit tests or acceptance checks.

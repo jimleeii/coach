@@ -281,8 +281,6 @@ Accepted control phrases:
 - `adaptive for this run`
 - `show model routing mode`
 - `approve temporary tier override for this run`
-- `approve temporary tier override until changed`
-- `clear tier override`
 
 Control behavior:
 
@@ -291,9 +289,7 @@ Control behavior:
 - `return to adaptive`: Set persistent mode to `adaptive-score-based`.
 - `adaptive for this run`: Use `adaptive-score-based` only for the current orchestration cycle, then revert to prior persistent mode.
 - `show model routing mode`: Return active mode, persistent mode, and reason for current selection.
-- `approve temporary tier override for this run`: Allow one-time dispatch below enforced minimum tier with explicit risk note.
-- `approve temporary tier override until changed`: Set persistent override allowing below-minimum tier dispatches with risk notes.
-- `clear tier override`: Remove persistent override and restore normal criticality enforcement.
+- `approve temporary tier override for this run`: Allow a `P1` or `P2` dispatch below the enforced minimum tier for the current orchestration cycle only, with an explicit risk note. It never applies to `P0` and is never persisted.
 
 State and logging requirements:
 
@@ -308,8 +304,6 @@ Use one canonical state record so routing mode is deterministic across cycles.
 - Canonical store: `.wiki/orchestrator/Runbook.md` latest checkpoint entry.
 - Required persisted keys:
   - `persistent_mode`
-  - `tier_override_scope` (`none` | `one-run` | `persistent`)
-  - `tier_override_active` (`true` | `false`)
   - `updated_at_utc`
 - Precedence order when values conflict:
 
@@ -345,10 +339,9 @@ Auto-retry guardrails:
 
 Override policy:
 
-- Tier overrides require explicit user phrase.
+- Tier overrides require explicit user phrase and last for one run. There is no persistent override.
 - `P0` tasks cannot be overridden: they run on `frontier` or are blocked.
 - Any override must append a visible risk note in both dispatch output and behavior log.
-- Override scope must be explicit: one-run or persistent.
 
 Escalation output snippet:
 
@@ -359,7 +352,7 @@ Escalation Status
 - criticality: <P0|P1|P2|P3|none>
 - minimum_tier_enforced: <frontier|balanced|economy|none>
 - retry_attempts: discovery_refresh=1, reselection=1
-- safe_override_option: <approve temporary tier override for this run>
+- safe_override_option: <approve temporary tier override for this run | none for P0>
 - risk_note: <short impact statement>
 ```
 
@@ -411,7 +404,7 @@ Template usage rules:
 - Always emit this report for each dispatch.
 - If strict mode is active, replace numeric scores with deterministic priority rank.
 - If fallback occurs, append one line: `fallback_reason: <reason>`.
-- Keep report concise; maximum 14 lines per subagent.
+- Keep report concise; maximum 18 lines per subagent.
 
 ### Per-Subagent Model Override and Precedence
 
@@ -464,7 +457,7 @@ Audit and logging:
 
 - Log the resolved model and `model_source` in the behavior logs and in the `Model Selection Report` emitted to the subagent input.
 - If a requested `model` is not available or violates hard constraints, include `fallback_used: yes` and `fallback_reason` in the report.
-- Keep the emitted report concise (max 14 lines) and machine-parseable where possible.
+- Keep the emitted report concise (max 18 lines) and machine-parseable where possible.
 
 Implementation notes:
 

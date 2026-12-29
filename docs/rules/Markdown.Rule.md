@@ -1,6 +1,6 @@
 # Rules
 
-This document contains a description of all rules, what they are checking for,
+This document contains a description of the rules that the alignment checklist uses, what they are checking for,
 as well as examples of documents that break the rule and corrected
 versions of the examples.
 
@@ -283,3 +283,25 @@ information: [Markdown Style Guide][markdown-style-guide].
 Note: See [Prettier.md](Prettier.md) for compatibility information.
 
 [markdown-style-guide]: https://cirosantilli.com/markdown-style-guide#indentation-of-content-inside-lists
+
+<a name="md009"></a>
+
+## `MD009` - Trailing spaces
+
+Tags: `whitespace`
+
+Aliases: `no-trailing-spaces`
+
+Parameters:
+
+- `br_spaces`: Spaces for line break (`integer`, default `2`)
+
+Fixable: Some violations can be fixed by tooling
+
+This rule is triggered on any lines that end with unexpected whitespace. To fix
+this, remove the trailing space from the end of the line. By default, exactly 2
+trailing spaces are allowed as a hard line break. The Orchestrator writing profile
+allows none, so set `br_spaces` to `0`.
+
+Rationale: Except when being used to create a line break, trailing whitespace
+has no purpose and does not affect the rendering of content.
