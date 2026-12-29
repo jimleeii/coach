@@ -26,7 +26,7 @@ Rules:
 - Keep behavior log entries compact; prefer checklist-style bullets and links to artifacts.
 - Behaviour signals are required in every compact and full behavior entry: the fields from `Prompt Traits` to `Corrects`. Describe the prompt, never quote it. Write `unknown` for a value the client does not expose; do not estimate it.
 - When a request corrects or redoes an earlier result, set `Corrects` in the new entry. Do not edit the earlier entry.
-- Skill usage is recorded by parsing Copilot Chat input/output and explicit runtime invocation hints. The external `%USERPROFILE%\.copilot\skills` folder is read-only metadata, not the source of truth for runtime logging.
+- Skill usage is recorded by parsing the client's chat input/output and explicit runtime invocation hints. The client's installed skills folders are read-only metadata, not the source of truth for runtime logging.
 - Persisted logging: compact and full cycles write `Behavior-Log.md` plus `Skill-Usage-Log.md` entries to `.wiki/orchestrator/`; full cycles additionally write transcripts, attachments, screenshots, and policy-change records.
 
 Configuration:
@@ -56,7 +56,7 @@ Default runtime configuration (`.wiki/orchestrator/config.json`):
 }
 ```
 
-Change process: Logging level changes are small, reversible edits to this file and should be noted in `.wiki/orchestrator/Runbook.md`. Skill-usage records should be parsed from Copilot Chat input/output plus explicit runtime invocation hints, then written alongside the cycle logs under `.wiki/orchestrator/`.
+Change process: Logging level changes are small, reversible edits to this file and should be noted in `.wiki/orchestrator/Runbook.md`. Skill-usage records should be parsed from the client's chat input/output plus explicit runtime invocation hints, then written alongside the cycle logs under `.wiki/orchestrator/`.
 
 ```yaml
 pseudocode_choose_logging_level: |

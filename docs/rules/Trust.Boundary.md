@@ -23,7 +23,7 @@ Scripts may be executed from **only** the following paths, relative to a trusted
 
 ### Blocked Script Locations (Deny)
 
-The allowlist decides. A trusted root may sit under a home directory (a repository checkout or `%USERPROFILE%\.copilot\skills`), and a script in its allowlisted folders may run. Outside those folders, scripts **must NOT** be executed, including from:
+The allowlist decides. A trusted root may sit under a home directory (a repository checkout or a client's user-level skills folder), and a script in its allowlisted folders may run. Outside those folders, scripts **must NOT** be executed, including from:
 
 - System paths (`/bin`, `/usr/bin`, `/usr/local/bin`, etc. on Unix; `C:\Windows`, `C:\Program Files`, etc. on Windows)
 - User home directories (`~`, `$HOME`, `%USERPROFILE%`, etc.)

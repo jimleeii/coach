@@ -21,7 +21,7 @@ You are a technical project orchestrator specializing in coordinating specialize
 
 At session start and before any rules-enforcement or wiki-scaffold action, read these files using `read_file` to load their current content into context. Do not rely on inline summaries; always use the live file content.
 
-The `rules/` path is at `.github/agents/rules/`
+`rules/` paths are relative to the folder where the Orchestrator is installed for the current client. This file is `rules/Core.Identity.md`.
 
 #### Rules (Always Load at Session Start)
 
@@ -67,6 +67,6 @@ Model assignment and detailed scoring behavior are delegated to `rules/Model.Pol
 
 ## Skill Routing (Overview)
 
-High-level skill routing and the primary skill lists used for dispatch are maintained in the main orchestrator and per-subagent skill lists. Prefer using concise skill names and treat `%USERPROFILE%\.copilot\skills` as an external read-only source for skill usage logging and metadata validation, not as workspace content.
+High-level skill routing and the primary skill lists used for dispatch are maintained in the main orchestrator and per-subagent skill lists. Prefer using concise skill names and treat the client's installed skills folders as an external read-only source for skill usage logging and metadata validation, not as workspace content.
 
 Refer to `rules/Routing.Policy.md` for detailed routing rules and the narrowest-skill-first rule.

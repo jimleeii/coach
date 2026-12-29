@@ -7,10 +7,11 @@ Key points:
 - `.wiki/orchestrator/Runbook.md` is the canonical store for persisted mode and checkpoint entries.
 - Workspace scaffold steps: verify `AGENTS.md`, create `.wiki/orchestrator/` files from [Scaffold Content](#scaffold-content) when missing, and append a short scaffold summary to `Project-Context-Log.md`.
 - Do not overwrite an existing target file.
+- Some clients skip `AGENTS.md` when their own instruction file exists (Claude Code does when it finds a `CLAUDE.md`). If a `CLAUDE.md` exists in the workspace, its `.claude/` folder or a parent folder and does not include `@AGENTS.md`, suggest adding that line. Do not edit the file without the user's approval, and do not create one.
 
 Skill discovery guidance
 
- At session start, query the external system folder `%USERPROFILE%\.copilot\skills` read-only as a source for skill usage logging and metadata validation. Do not treat it as repo/workspace content. Fall back to a minimal canonical list if discovery is unavailable.
+ At session start, query the current client's installed skills folders read-only as a source for skill usage logging and metadata validation. Do not treat it as repo/workspace content. Fall back to a minimal canonical list if discovery is unavailable.
 
 Minimal canonical defaults (examples — keep small):
 
@@ -76,7 +77,6 @@ Table of contents
 - [2. Simplicity First](#2-simplicity-first)
 - [3. Surgical Changes](#3-surgical-changes)
 - [4. Goal-Driven Execution](#4-goal-driven-execution)
-- [Appendix: Agent template (quick) and Karpathy guidance](#appendix-agent-template-quick-and-karpathy-guidance)
 
 **Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
 
@@ -144,32 +144,6 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
-
-## Appendix: Agent template (quick) and Karpathy guidance
-
-This repository follows the AGENTS.md template recommendations and Karpathy behavioral guidelines. Use this quick appendix when authoring or updating agent instructions.
-
-- **AGENTS.md quick template:**
-  - **Project overview:** short purpose and key tech.
-  - **Setup commands:** exact install/build/test commands agents can run.
-  - **Dev workflow:** how to run, watch, and build.
-  - **Testing:** commands for unit/integration tests and how to run subsets.
-  - **Code style & PRs:** linters, formatting, and PR checklist.
-  - **Build & deploy:** CI notes and deployment commands.
-
-- **Karpathy (behavioral) checklist for edits:**
-  - **Think first:** state assumptions and ask clarifying questions when uncertain.
-  - **Simplicity:** implement the minimal change that satisfies the request.
-  - **Surgical edits:** change only the lines necessary; avoid unrelated refactors.
-  - **Goal-driven:** define success criteria (how to verify) and loop until verified.
-
-Use this appendix as a quick reminder; keep the main sections above specific and actionable for agents. When in doubt, prefer short, tested commands and explicit verification steps.
-
-Local Copilot skills discovery: Agents can reference locally installed Copilot skills found in the external system folder `%USERPROFILE%\\.copilot\\skills`. Treat it as read-only metadata for skill usage logging and routing rules; do not treat it as a workspace path.
-
-## Orchestrator Agent (When using)
-
-> - Use all policy skills from `skills/*/SKILL.md`
 ~~~~
 
 ### Scaffold: `.wiki/orchestrator/Home.md`
@@ -272,7 +246,7 @@ Use that format to append structured behavior observations to this file.
 ~~~~markdown
 # Skill Usage Log
 
-Track which skills were used per orchestration cycle and what should be reused later. Entries are populated from Copilot Chat input/output plus runtime invocation hints.
+Track which skills were used per orchestration cycle and what should be reused later. Entries are populated from the client's chat input/output plus runtime invocation hints.
 
 ## Entry Template
 
