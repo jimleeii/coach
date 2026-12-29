@@ -1,0 +1,26 @@
+---
+title: "Policy Precedence & Conflict Resolution"
+---
+
+Purpose
+- Define a clear precedence order to resolve conflicts between policy files and user instructions.
+
+Policy Precedence (highest → lowest)
+
+1. Security and legal constraints
+2. Workspace policy
+3. Rule-specific policy
+4. Skill-level policy
+5. Capability skills
+
+Guidance
+
+- When two policies conflict, apply the higher-precedence rule. When the order does not settle it, prefer the more restrictive reading.
+- User instructions direct the work within these limits. A user instruction does not lift an enforced gate (security, quality, minimum model tier).
+- Surface the conflict to the user and name the rule that applies.
+- Where a policy allows an override, record the reason, approver (user or operator) and timestamp.
+- Provide tie-break examples and test cases in the rules' unit tests or acceptance checks.
+
+Example
+
+- If a user asks to skip the code review of an implementation, the review still runs and the Orchestrator says why.

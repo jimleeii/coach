@@ -1,0 +1,73 @@
+# Change history: PRD-SRS and SAD-SDD
+
+This file keeps the drafting history of the two documents in this folder. Neither document needs it to be read or built from; it is kept for audit. Both documents were reset to baseline v1.0 on 2026-12-24.
+
+## v1.0 baseline (2026-12-24)
+
+Applied to both documents:
+
+- Added PRD Appendix A, an analysis register that summarises every analysis item cited as "NN X", so the documents no longer depend on the analysis files, which are not part of this package.
+- Gave open questions OQ-1 ("complex feature") and OQ-2 (acceptance-gate conditions) default assumptions (A-OQ1, A-OQ2), so the criteria of FR-DSP-08 and FR-CTR-07 can be tested.
+- Wrote the escalation criteria list into the PRD (FR-DSP-06) instead of citing it by reference.
+- Replaced two hyphenated policy names that echoed folder names of the earlier implementation with generic wording (glossary "Acceptance gate", FR-CTR-04, FR-DSP-05, A-18).
+- SAD: corrected the design-assumption range to D-A-1 to D-A-22; declared the R-CHK-n prefix; added section 0 "Getting started".
+- SAD: renamed four field names that mirrored keys of the earlier implementation: skillRouting, signalTags (CLI result document, section 7.3), substitutionCause (model resolution) and mergeRule (dispatch decision), both in section 7.1. The matching prose in both documents now reads "skill routing", "signal tags", "substitution cause" and "merge rule"; Appendix A and text describing the earlier implementation keep the old wording.
+- Moved the revision rows and the PRD defect log (formerly SAD section 12.5) here; removed PD-n references from the SAD traceability matrix.
+
+## Owner decision (2026-12-24)
+
+- The owner confirmed A-OQ1 (definition of "complex feature") and A-OQ2 (the 4 acceptance-gate conditions) as the answers to OQ-1 and OQ-2. Both documents now treat OQ-1 and OQ-2 as answered; R1 is no longer gated on them.
+- The owner confirmed the defaults for OQ-5 (the host invokes subagents; A-17, D-A-1), Q4 (A-Q4, metadata-only skill index) and Q12 (A-Q12, no adaptive scoring). R1 now has no gating open question; ADR-08 and ADR-20 are fully Accepted.
+- The owner confirmed the defaults for Q1 (no in-source mirror), Q2 (hooks Windows only), Q8 (no retention window set yet), Q9 (interpreter-based entrypoint only), Q10 (release archive only) and Q11 (aggregate status derived from results). ADR-13, ADR-14, ADR-15, ADR-16, ADR-17 and ADR-21 are now Accepted. R5 has no open gate: FR-PKG-06 and FR-PKG-09 are not delivered unless an answer is reversed, and FR-PKG-08 holds as a constraint. Q3, Q5, Q6 and Q7 remain open.
+- The owner confirmed the defaults for Q3 (only what is needed to run ships), Q5 (no tracked build archive) and Q7 (no agent-file rename; case-insensitive lookup). Every analysis question Q1 to Q12 is now answered except Q6, which is informational. No release is gated on an analysis question.
+- The owner confirmed the defaults for OQ-3 (A-1: the direct class is the narrowest dispatch path needing no multi-step coordination), OQ-4 (A-4: the Agent Skills layout is the target; frontmatter gate CG-10 is enabled) and OQ-6 (A-11: style policies cover code-comment and markdown conventions, at lowest priority). Every PRD open question is now answered, and no release is gated on an owner question. Only Q6 (informational) and the design questions DQ-1 and DQ-3 remain open.
+- The owner set the minimum Python version to 3.12 (SAD section 0 step 2, D-A-2; PRD D-2). Nothing left to the owner blocks R0.
+- The owner confirmed the review corrections FR-DSP-06 and FR-SKL-03 (SHOULD raised to MUST) and the dedupe index written under the one lock facility (SAD section 7.2.5).
+- The owner confirmed the Medium residual rating of STRIDE row T-T-10 (task-ledger tampering, SAD section 8.6). Every review correction is now confirmed.
+
+## v1.0 review corrections (2026-12-24)
+
+A review of the baseline for a team starting from this folder alone. No requirement was added or removed.
+
+- Package: added README.md (entry point, reading order, kickoff prompt) and check_package.py (self-check of a copied package).
+- PRD requirement strength aligned with the acceptance criteria: FR-DSP-06 "MUST refuse a second escalation" (matching A-18 and the SAD); FR-SKL-03 "MUST follow the Agent Skills convention" (OQ-4 answered, gate CG-10 enabled). Confirmed by the owner (see Owner decision).
+- PRD: FR-PER-02 criterion names the telemetry summary (NFR-OBS-03, from R3) instead of an undefined "analysis report"; FR-MDL-01 no longer cites 02 F-29 (P2, not traced); §10/§11 trace FR-PKG-05 to F-18 and NFR-PRF-03 to F-26; stale dispositions of F-19 and F-37 and the §5 and §9.1 "open question" wording updated to the owner answers; the companion document named by file; test-plan reference points to SAD §9.6; four Appendix A citation forms corrected.
+- SAD: new STRIDE row T-T-10 (task-ledger tampering; 41 rows); bypass-flag rule made consistent (never passed; adding one needs an ADR and a CG-12 exemption); §5.2 diagram gains the C-04 edges listed in §5.3; §5.1 container list fixed (C-10 duplicated, C-24 and C-25 missing); R-CHK-4 no longer lists CG-10 as conditional; FR-PER-14 matrix row; curated appends and the dedupe index described as multi-process under the one lock facility; no frozen build while A-Q9 stands; DISPATCH_DECISION keyed by cycle; §0 Python-version timing, CG-02 early enablement and package description; PRD D-n and S-n declared.
+- CHANGELOG: PD-6 row reflects the OQ-1 answer.
+
+## PRD-SRS drafting history (before v1.0)
+
+- Draft v0.1, 2026-12-19; amended 2026-12-24.
+- Revision note as recorded:  Amended draft. Incorporates the defects the companion design document raised (its PD-1 to PD-9): FR-CLI-05 and A-19 (PD-1); NFR-REL-01 gate list (PD-2); storage-neutral FR-PER-06 (PD-3); NFR-MNT-01 packaging split (PD-4); FR-SEC-11 and A-20 (PD-5); OQ-1 (PD-6); priority exception table and its rule (PD-8); NFR-SEC-02 and A-24 (PD-9). interpreter wording in C-2, D-2, NFR-POR-01 and the FR-PKG-07 criterion aligned with FR-SEC-11 (PD-7). Second amendment (companion PD-10 to PD-13): FR-INT-02 enforcement boundary (PD-10); A-18 retry counting (PD-11); FR-DSP-07 criterion rejects a second reconcile (PD-12); R1 scope of the concurrent class (PD-13); FR-SEC-10 host-shell limit (PD-14); FR-PER-08 trigger (PD-15); FR-PER-09 before-tool responsibility (PD-16); credential source and lifetime in NFR-SEC-02 (PD-17); multi-invocation request in FR-CLI-05 (PD-18); R1 scope of FR-PER-14 (PD-19)
+
+## SAD-SDD drafting history (before v1.0)
+
+Revision note as recorded (v0.2 to v0.5):  v0.5 applies the fourth design review: credential source and lifetime (section 8.4); why the request has two phases (D-A-3); release checklist (section 9.7); PD-17 to PD-19. v0.4 applied the third design review: fail-closed pointer in C-13; error and warning convention (section 5.2); C-08 checklist boundary; C-14 bypass flags and CG-12; hook runner in the package definition (C-26); result-document schema owner (section 7.3); before-tool hook responsibility (C-18, D-A-22); PD-16. v0.3 applied the second design review: retry counting in C-06 and section 6.1; ticket lifetime and both OQ-5 paths (D-A-13); FR-INT-02 residual stated accurately; session-start path in section 5.2 (C-19 to C-21, policy loaded by the host); PD-10 to PD-15; task ledger keeps only open tasks; diagnostics files all created on first use; session-start trigger in section 6.7. v0.2 applied the design review: component table completed and aligned with section 13; C-28 placed and owned; PD-n entries given owners; task ledger (C-32) added as the enforcement point for FR-INT-02, FR-DSP-07 and FR-DSP-12; FR-SEC-10 claim narrowed; diagnostics location aligned with NFR-PRF-03; FR-PKG and FR-PER ownership tables; fail-closed behaviour per gate (NFR-SEC-01); diagnostics size bound with rotation (DQ-4 resolved, D-A-21)
+
+## PRD defects and clarifications found by the design (PD-1 to PD-19, formerly SAD section 12.5)
+
+All rows were resolved or recorded in the PRD before the v1.0 baseline.
+
+Ownership: each PD entry is owned by the PRD author (Product Manager role), who amends the PRD and records the amendment in the PRD revision row; the owner (PRD S-1) accepts or rejects the amendment. This document owns only the design-handling column and re-checks it against the amended wording. A PD stays Open until the PRD text is changed. Every "Resolved" row below was re-checked against the PRD on 2026-12-24.
+
+| PD | Finding (original) | Owner | Status and PRD location | Design handling (checked against the reworded requirement) |
+|---|---|---|---|---|
+| PD-1 | FR-CLI-05 listed four operations, but FR-SKL-04 (explicit index generation), FR-PER-08 (pruning), NFR-OBS-03 (telemetry summary) and FR-PER-09 (hook runner) each need an entry point | PRD author | Resolved: PRD §5.8 FR-CLI-05, §7.2 A-19 | C-04 provides the extended entry points and the install operation (D-A-19) |
+| PD-2 | NFR-REL-01 required enforcement hooks to fail closed, but no functional requirement defined an enforcement hook | PRD author | Resolved: PRD §6.2 NFR-REL-01 names the gates FR-SEC-02, FR-CTR-06, FR-MDL-03, FR-PER-04 | C-13, C-08 (with C-09), C-11 and C-15 fail closed per section 8.7; the optional enforcement hook of ADR-18 still depends on DQ-1 |
+| PD-3 | FR-PER-06 required closing every database connection, but no requirement established a database | PRD author | Resolved: PRD §5.5 FR-PER-06 is storage-neutral | C-15, C-16 and C-17 release every storage handle; no database in this design |
+| PD-4 | NFR-MNT-01 listed packaging as a runtime module | PRD author | Resolved: PRD §6.6 NFR-MNT-01 separates packaging tooling from the runtime | C-26 is build tooling outside the runtime import graph (ADR-02); C-28 is a runtime service reached through C-04 |
+| PD-5 | No requirement covered interpreter resolution hardening for hooks | PRD author | Resolved: PRD §5.7 FR-SEC-11, §7.2 A-20 | ADR-23, C-18, C-28, CG-20 |
+| PD-6 | FR-DSP-08 used "complex feature" without a definition or an owner of the judgement | PRD author; definition owned by the owner (S-1) | Recorded: PRD §9.1 OQ-1; FR-DSP-08 references it. The definition stayed open until the owner answered OQ-1 with A-OQ1 (see Owner decision) | Intake flag set by the model (C-05) against A-OQ1, enforced by C-06 |
+| PD-7 | FR-SEC-11 resolves the hook interpreter from a configured trusted location, but PRD C-2, D-2, NFR-POR-01 and the FR-PKG-07 acceptance criterion spoke of an interpreter "on the path" | PRD author | Resolved: PRD §5.9 FR-PKG-07 (criterion now tests the configured location with a decoy on the path), §6.5 NFR-POR-01, §7.1 C-2, §7.3 D-2, §7.2 A-7 | Design follows FR-SEC-11: C-28 verifies the interpreter at its configured trusted location (section 6.7); the path is never consulted by the hook |
+| PD-8 | The priority exception table omitted FR-DSP-12 (raised) and FR-MDL-05 and FR-MDL-06 (lowered), and cited A-2 for requirements that have a finding | PRD author | Resolved: PRD conventions and §5 exception table | None |
+| PD-9 | NFR-SEC-02 did not cover the operation that reads credentials (refresh), debug output or child output in the diagnostics log | PRD author | Resolved: PRD §6.1 NFR-SEC-02, §7.2 A-24 | C-14 strips credential variables from children; canary test widened (sections 8.4, 9.6) |
+| PD-10 | FR-INT-02 read as fully code-enforced, but the runtime cannot observe an ambiguity the agent does not report | PRD author | Resolved: PRD §5.1 FR-INT-02 separates the enforced cap and hold (recorded questions) from model guidance (judging ambiguity) | C-05, C-32; section 4.3 split; residual in section 6.1 |
+| PD-11 | FR-DSP-05 and A-18 counted escalations in the 3-cycle budget but left retry counting undefined | PRD author | Resolved: PRD §7.2 A-18 counts every work dispatch (first attempt, retry, escalation) as one cycle; review and reconcile count none | C-06 budget rule; section 6.1 Budget row |
+| PD-12 | The FR-DSP-07 criterion said "exactly one reconcile pass" without a negative case | PRD author | Resolved: PRD §5.2 FR-DSP-07 criterion rejects a second reconcile attempt | C-06, C-32 refuse a second reconcile ticket (section 6.2) |
+| PD-13 | R1 holds all four dispatch classes (FR-DSP-01, FR-DSP-02) while concurrent ranking and aggregate status (FR-DSP-09, FR-DSP-10) are in R4, without saying what R1 concurrent tests cover | PRD author | Resolved: PRD §8 order constraints limit R1 concurrent scope to classification, precedence, ticketing and attribution | C-06 ranking and status derivation (ADR-15) delivered and tested from R4 |
+| PD-14 | FR-SEC-10 said least privilege "MUST also be enforced at the trust boundary" without saying that commands a subagent runs through a host shell tool never reach that boundary | PRD author | Resolved: PRD §5.7 FR-SEC-10 states the limit | C-13 role-blind decisions, CG-21; residual T-E-05 (sections 8.3, 8.6) |
+| PD-15 | FR-PER-08 did not say whether pruning runs automatically or on request | PRD author | Resolved: PRD §5.5 FR-PER-08 prunes only through the prune operation | C-20 through C-04 (ADR-16, section 7.2.7) |
+| PD-16 | FR-PER-09 gave the before-tool hook a 5 s budget without saying what it does | PRD author | Resolved: PRD §5.5 FR-PER-09 forbids persistence in it and leaves registration to the design | C-18 before-tool path; D-A-22; ADR-18 option (b) |
+| PD-17 | The scope lists secrets handling, but no requirement said where credentials are read from or how long they live | PRD author | Resolved: PRD §6.1 NFR-SEC-02 names the read source (configured environment variables), the reader (refresh) and the in-memory lifetime | C-12, C-14; section 8.4 |
+| PD-18 | FR-CLI-05 described handling a request as one operation, while the ticket rules need a runtime step before and after the host's subagent calls | PRD author | Resolved: PRD §5.8 FR-CLI-05 allows a request to span more than one invocation | C-04 plan and complete phases; D-A-3 |
+| PD-19 | R1 holds FR-PER-14 while the session-start hook arrives in R3, without saying what R1 tests | PRD author | Resolved: PRD §8 order constraints validate FR-PER-14 through the CLI in R1 and the session-start trigger in R3 | C-21 triggers (section 5.4) |
