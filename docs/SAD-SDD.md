@@ -15,7 +15,7 @@ Conventions:
 - Keywords MUST, SHOULD and MAY follow RFC 2119.
 - Analysis citations use only analysis IDs: "02 F-01" (finding), "03 R-29" (old requirement), "03 NG6", "03 Q8", "04 B-1" (blocker), "04 M-5" (major), "04 m-7" (minor), "05 §4(c)2 [V]", "06 G-10" (gap row), "06 §3 AD-5" (adapt row), "06 §3 I-1" (ignore row), "06 §3 A-1" (adopt row), "07". Evidence tags from 05 are kept: [V] verified, [S] search summary only, [U] unverified. [S] and [U] items are never stated as fact.
 - Prefixes introduced here: C-nn component; ADR-nn decision; CG-nn CI gate; AST-nn asset; TB-n trust boundary; T-S/T-T/T-R/T-I/T-D/T-E-nn STRIDE threat; AD-nn avoided debt; DR-nn design risk; D-A-n design assumption; DQ-n design question; R-CHK-n release checklist item (section 9.7). PD-n (PRD defect found during drafting) appears only in CHANGELOG.md. "PRD C-n" always means a PRD constraint, never a component. AD-nn here always means an avoided-debt row of section 11.3; the analysis's "adapt" items are always cited with their file number ("06 §3 AD-5") and are distinct.
-- "Assumption" marks content that is new (not in the analysis or the PRD). Design assumptions are registered in section 12.3 as D-A-1 to D-A-22. The PRD's register (A-1 to A-24, A-Qn) is referenced, not extended.
+- "Assumption" marks content that is new (not in the analysis or the PRD). Design assumptions are registered in section 12.3 as D-A-1 to D-A-25. The PRD's register (A-1 to A-24, A-Qn) is referenced, not extended.
 - The analysis describes an earlier implementation. Its findings (F-01 to F-44) are lessons. No identifier from the earlier workspace (paths, file names, function names, configuration keys, environment variables, field names) appears here; the analysis files, which do contain such identifiers, are not part of this package. Component and field names are new to this design.
 
 ---
@@ -30,7 +30,7 @@ This section is the entry point for a team starting from the documents in this f
 | 2. Language | The runtime is Python (D-A-2). The minimum version is Python 3.12 (owner decision, 2026-12-24): the R0 CI gates of step 4 test on it from the start, and the package definition (C-26) records it when FR-PKG-02 lands in R2 | D-A-2; PRD D-2 |
 | 3. Build R0 first | R0 is the secure foundation and hermetic harness: FR-SEC-01, FR-SEC-02, FR-SEC-03, FR-SEC-05 to FR-SEC-08, FR-PKG-01, FR-CLI-01, NFR-SEC-01 (trust-check stage), NFR-PRF-03, NFR-MNT-03, NFR-MNT-05. The P0 requirements are all in R0 | PRD §8 |
 | 4. First CI gates | Turn on with R0: CG-01 error-class lint, CG-02 tests, CG-03 hermeticity, CG-04 P0 regression set, CG-08 no tracked build artifacts, CG-12 launch scan. CG-01, CG-02 and CG-12 are enabled early as foundation gates, ahead of the releases of their source requirements (NFR-MNT-04 in R2; NFR-POR-01 in R3; FR-SEC-04 and NFR-REL-04 in R1). Add the others as their requirements land (section 9.5 names the requirement of each gate) | Section 9.5 |
-| 5. Owner decisions before R1 | None outstanding. The owner answered OQ-1 (A-OQ1), OQ-2 (A-OQ2), OQ-5 (host invokes; A-17, D-A-1), Q4 (A-Q4, metadata-only skill index) and Q12 (A-Q12, no adaptive scoring) on 2026-12-24. OQ-3, OQ-4 and OQ-6 were answered the same day by confirming PRD A-1, A-4 and A-11. Only Q6 (informational) and the design questions DQ-1 and DQ-3 remain; none blocks R0 or R1 | PRD §9.1; section 12 |
+| 5. Owner decisions before R1 | None outstanding. The owner answered OQ-1 (A-OQ1), OQ-2 (A-OQ2), OQ-5 (host invokes; A-17, D-A-1), Q4 (A-Q4, metadata-only skill index) and Q12 (A-Q12, no adaptive scoring) on 2026-12-24. OQ-3, OQ-4 and OQ-6 were answered the same day by confirming PRD A-1, A-4 and A-11. Only Q6 (informational) and the design questions DQ-1, DQ-3 and DQ-5 remain; none blocks R0 or R1 (DQ-5 is designed with the restrictive default) | PRD §9.1; section 12 |
 | 6. Release | Each release passes every applicable CI gate and the manual release checklist | Section 9.7 |
 
 ---
@@ -348,7 +348,7 @@ Session start (FR-PER-14, FR-SKL-07). The hook-to-runner step is a detached proc
 | C-08 | Contract Gate | The score gate. Validates handoff sections and partial status; validates evidence records (six fields); derives acceptance status from the canonical score; applies the one revision pass and hard-fail conditions; adds a follow-up to any result that does not pass; applies the 4 acceptance-gate conditions of PRD A-OQ2; fails closed (section 8.7). Does not check role-checklist items: the checklists live in policy text (C-02) as judgement criteria with no machine-checkable form, so completing them is the subagent's self-validation (FR-CTR-01, model guidance, section 4.3). A handoff that reports passed with a checklist item unmet is not detected by C-08; the score gate and, for P0 and P1 architecture work, the challenger review (FR-DSP-07) are the runtime's checks on such output | Called by C-04 (complete phase, score operation); uses C-09, C-10 | FR-CTR-01, FR-CTR-02, FR-CTR-05, FR-CTR-07, FR-CTR-08, NFR-SEC-01, NFR-REL-01 |
 | C-09 | Score Engine | Canonical score parser (integer, decimal, numeric string, "numerator over 100"; no value on malformed input; never raises); computes the rubric score from the artifact list of the role contract and the submitted grades, rejecting grades from the author; reports "unavailable" with an error flag when the scorer cannot run, which C-08 turns into fail | Pure functions; called by C-08, C-15, C-11 readers | FR-CTR-03, FR-CTR-05, FR-CTR-06, NFR-SEC-01, NFR-REL-01 |
 | C-10 | Shared Policy Values | Single runtime definition of: dispatch classes and precedence, capability names and closed skill-tag list, cycle budget, escalation criteria, score bands 60 and 80, retry and parallel limits, tier order and criticality floors, allowed-directory rules, type-to-interpreter table, timeouts (30 s, 10 s, 5 s), diagnostics file size bound (10 MiB, D-A-21) | Read-only constants; mirrored in policy text; equality tested by C-31 | FR-CTR-04, FR-DSP-02, FR-DSP-04, FR-DSP-05, FR-DSP-06, FR-SEC-03, FR-SEC-08, FR-MDL-02, NFR-MNT-06 |
-| C-11 | Model Resolver | Deterministic precedence chain (D-A-4), tier floor from explicit minimum tier or criticality, case-folded tier names, blocked decision when nothing meets the floor, resolution record. Fails closed: an unreadable catalog, an entry with an unknown tier label or an exception during resolution gives a blocked decision for any task with a floor (section 8.7) | Called by C-06; uses C-12, C-10 | FR-INT-03, FR-MDL-01, FR-MDL-02, FR-MDL-03, FR-MDL-06, NFR-SEC-01, NFR-REL-01 |
+| C-11 | Model Resolver | Deterministic precedence chain (D-A-4), tier floor from explicit minimum tier or criticality, case-folded tier names, blocked decision when nothing meets the floor, one-cycle tier override for criticality P1 and P2 (section 6.4), resolution record. Fails closed: an unreadable catalog, an entry with an unknown tier label or an exception during resolution gives a blocked decision for any task with a floor (section 8.7) | Called by C-06; uses C-12, C-10 | FR-INT-03, FR-MDL-01, FR-MDL-02, FR-MDL-03, FR-MDL-06, NFR-SEC-01, NFR-REL-01 |
 | C-12 | Model Catalog Service | Reads the persisted catalog first; without it, queries local sources only, each bounded by 30 s, skipping absent optional components; explicit refresh queries all providers and persists the catalog atomically | Called by C-11 and by the refresh operation; uses C-14 | FR-MDL-04, FR-MDL-05, NFR-PRF-01, NFR-SEC-02 |
 | C-13 | Trust Gate | The only path to run a helper script: skill-name check, link-resolved and case-normalized containment, trust-level normalization (unknown means strictest), allowed roots, type-to-interpreter lookup, launch through C-14 with the 30 s timeout, denial record. Fails closed: a crash, a missing or unreadable trust configuration or allowed-root list, or an unknown file type denies the launch (section 8.7). Decides without reading the requesting role, so no role definition widens or narrows what may run (FR-SEC-10) | Called by C-06 or C-04 only; never bypassed | FR-SEC-01, FR-SEC-02, FR-SEC-03, FR-SEC-07, FR-SEC-08, FR-SEC-10, NFR-SEC-01, NFR-REL-01, NFR-OBS-04, NFR-POR-04 |
 | C-14 | Bounded Process Launcher | Starts every child process from an argument list, never through shell interpretation, always with a timeout; passes no execution-policy bypass flag, because the interpreter table in C-10 names interpreters that need none (CG-12 scans for both); removes the credential variables named in the provider configuration from every child's environment (PRD A-24); appends child output to the diagnostics log; supports detached start for the hook | Used by C-13, C-12, C-17, C-18 | FR-SEC-02, FR-SEC-03, FR-SEC-04, FR-MDL-04, FR-PER-10, FR-PER-13, NFR-REL-04, NFR-SEC-02 |
@@ -675,6 +675,9 @@ sequenceDiagram
     else chain candidates below floor
         MR->>MR: lowest catalog tier at or above floor, ties by model name
         MR-->>DE: model, tier, floor enforced, substitution cause
+    else nothing meets floor, override requested, criticality P1 or P2
+        MR->>MR: apply one-cycle override (rules below)
+        MR-->>DE: model, tier, override applied, risk note
     else nothing meets floor
         MR-->>DE: blocked decision with reason
     end
@@ -682,6 +685,19 @@ sequenceDiagram
 ```
 
 Floors: P0 frontier; P1 and P2 balanced; P3 none; absent criticality means no floor and unchanged behaviour (FR-MDL-02; 02 F-28; 03 R-30). Precedence levels (Assumption D-A-4): per-invocation explicit model, then the subagent role definition, then workspace configuration, then the catalog default; the pattern follows 05 §4(a)7 [V]. Fallback selection rule (lowest tier at or above floor, ties by name) is Assumption D-A-5; it satisfies the FR-MDL-02 acceptance table and keeps cost bounded (PRD RK-10). No network call and no recursive walk on this path (FR-MDL-04, NFR-PRF-01; 02 F-30). The cycle record carries model, tier, floor-enforced flag and substitution cause (FR-MDL-06).
+
+**Tier override (FR-MDL-03).** The one exception to the floor. The user states it; the agent passes it as the `tierOverride` flag on the plan call (Assumption D-A-23). The flag is never written to mode state or to the task entry, so there is nothing to clear and a later plan, including a retry, must carry it again. A challenger-review or reconcile plan belongs to the cycle of the work it reviews and may carry the flag again; it never inherits it.
+
+| Condition | Result with the flag |
+|---|---|
+| Criticality P1 or P2, and no candidate or catalog entry meets the floor | Override applied: walk the precedence chain again without the criticality floor; if the chain yields no model, take the highest catalog tier, ties by model name |
+| A model at or above the floor exists | Flag has no effect; normal resolution |
+| Criticality P0 | Flag refused; blocked decision whose reason names the refusal |
+| Criticality P3 or absent | Flag has no effect; there is no criticality floor to lower beyond any explicit one |
+| An explicit or role minimum tier is also set | That tier still applies; the flag lowers only the criticality-derived floor (Assumption D-A-24) |
+| Unreadable catalog or floor table, or an exception | Blocked decision; the flag changes no fault outcome (section 8.7). An entry with an unknown tier label is never selected |
+
+When the override is applied, the resolution has `overrideApplied` true and `floorEnforced` false, the dispatch ticket records it so that completion can see it, the CLI result carries a `riskNote`, C-23 receives one record at plan time (a ticket that is never completed leaves no checkpoint), and the checkpoint names the override in `modelSummary` and is logged at depth full (FR-PER-01). A blocked decision for P1 or P2 names the flag as the available option; a P0 decision does not. Where the client cannot set a subagent's model the floor is already advisory (A-31) and the flag changes nothing.
 
 ### 6.5 Contract validation (both score forms, fail-closed scorer)
 
@@ -835,6 +851,7 @@ erDiagram
         string targets
         string reviewedTicket "for review and reconcile"
         string state "issued or consumed"
+        bool overrideApplied
     }
     CYCLE_RECORD {
         string cycleKey PK
@@ -857,6 +874,7 @@ erDiagram
         bool floorEnforced
         string substitutionCause
         bool blocked
+        bool overrideApplied
     }
     HANDOFF_RESULT {
         string cycleKey FK
@@ -1048,7 +1066,7 @@ Relationship with NFR-PRF-03. The criterion "one further request creates zero fi
 
 ### 7.3 CLI result document
 
-One JSON document on standard output per call (FR-CLI-01). Fields (FR-CLI-03; PRD A-6; names new): logDepth, skillRouting, signalTags, metadata, cycleKey, score, outputs, plus for the request operation taskKey, enforcementLevels, matchedSkills, dispatchTicket, aggregateStatus and nextAction (including ask, review and reconcile). Changes are additive. Exit status classes: success, request failure (skill, script or validation failure, with a distinct status for a rejected ticket), rejected log record, invalid invocation; numeric values are fixed in the schema document (Assumption D-A-8; FR-CLI-02).
+One JSON document on standard output per call (FR-CLI-01). Fields (FR-CLI-03; PRD A-6; names new): logDepth, skillRouting, signalTags, metadata, cycleKey, score, outputs, plus for the request operation taskKey, enforcementLevels, matchedSkills, dispatchTicket, riskNote (present only when a tier override is applied), aggregateStatus and nextAction (including ask, review and reconcile). The plan call of the request operation accepts an optional boolean input `tierOverride`, default false (section 6.4). Changes are additive. Exit status classes: success, request failure (skill, script or validation failure, with a distinct status for a rejected ticket), rejected log record, invalid invocation; numeric values are fixed in the schema document (Assumption D-A-8; FR-CLI-02).
 
 Schema location and validation (FR-CLI-03). The canonical schema is one JSON Schema document shipped in the package next to C-04, which owns it; the field names, operation variants and exit-status values are defined there and nowhere else. A contract test in CG-02 runs every operation (including each failure status) and validates its standard output against that document. Adding a field changes the document in the same change; removing or retyping one fails the test, which keeps changes additive (PRD A-6).
 
@@ -1255,10 +1273,11 @@ flowchart TD
 | T-E-09 | Install, hook interpreter | A planted interpreter earlier on the ambient search path runs the hook with the user's rights | Elevation of privilege | C-18 hook command names the interpreter by its configured trusted location; C-28 writes and verifies it; CG-20 decoy test | FR-SEC-11, FR-PKG-07 | Low; PRD A-20, RK-19; Copilot hook-command behaviour [U] (05 §2 C2) |
 | T-E-10 | Discovered content | Injected instructions in skill or role text steer the coordinator or widen what runs | Elevation of privilege | Approval, tag-only ranking, no widening of roots or tools | FR-SEC-13, FR-SEC-14 | Medium: an approved skill body still reaches the subagent |
 | T-E-11 | Client hooks | A hook crashes or times out and the client lets the call through | Elevation of privilege | Hooks are a second line only; ticket check at completion | FR-DSP-12, FR-HST-04 | Medium: the call itself is not prevented |
+| T-E-12 | TB-1 | The agent sets the tier override without the user asking, for example on injected instructions | Elevation of privilege | Never applies to P0; one plan call only, never persisted; risk note in the result, diagnostics record and full-depth checkpoint | FR-MDL-03, FR-PER-01 | Medium: the runtime cannot verify that the user asked (PRD RK-7) |
 
 Category notes: T-S-03 is kept as Spoofing because the output impersonates contract compliance; T-E-04 is kept as Elevation of privilege because a fail-open gate grants acceptance the output has not earned; the former denial-of-service row on temp cleanup is now T-T-09, since deleting an arbitrary file is an integrity breach first.
 
-Totals: Spoofing 7, Tampering 11, Repudiation 4, Information disclosure 8, Denial of service 4, Elevation of privilege 11; 45 rows.
+Totals: Spoofing 7, Tampering 11, Repudiation 4, Information disclosure 8, Denial of service 4, Elevation of privilege 12; 46 rows.
 
 ### 8.7 Fail-closed behaviour per enforced gate (NFR-SEC-01)
 
@@ -1268,7 +1287,7 @@ NFR-SEC-01 names four gates and four fault classes: a crash, missing configurati
 |---|---|---|---|---|---|---|---|
 | Trust check | C-13 | Script launched through C-14 | Nothing executes; denial record; request-failure status | Deny | Missing or unreadable trust configuration or allowed-root list: deny | Unknown, empty or misspelled trust level: strictest level; unknown file type: deny | R0 |
 | Score gate | C-08 with C-09 | Acceptance status from the canonical score | Status fail (below threshold) with error flag and follow-up | Fail with error flag | Scorer unavailable, missing bands: fail with error flag | Score that parses to no value: fail with error flag (D-A-14) | R1 |
-| Tier floor | C-11 | Model at or above the floor | Blocked decision with reason; no dispatch | Blocked | Unreadable catalog or floor table: blocked for any task with a floor; a task without criticality has no floor and is unaffected (FR-MDL-02) | Unknown tier label on a catalog entry: entry treated as below every floor; unknown criticality value: rejected at intake by C-05 | R1 |
+| Tier floor | C-11 | Model at or above the floor, or an applied override for P1 or P2 (section 6.4) | Blocked decision with reason; no dispatch | Blocked | Unreadable catalog or floor table: blocked for any task with a floor; a task without criticality has no floor and is unaffected (FR-MDL-02) | Unknown tier label on a catalog entry: entry treated as below every floor; unknown criticality value: rejected at intake by C-05 | R1 |
 | Placeholder check | C-15 | Checkpoint appended | Record rejected; message through C-23; rejected-record exit status | Reject | Not applicable (no configuration) | Not applicable | R3 |
 | Dispatch ticket (design) | C-06 with C-32 | Completion accepted | Rejected ticket; denial record; rejected-ticket status | Reject | Unreadable ledger: deny plan and completion | Unknown ticket: reject | R1 |
 | Diagnostics location (design) | C-23 | Debug output written to the debug file | Debug output off; standard error only; one warning | Debug off | Location not resolvable: standard error only | Location inside a working tree, the install root or a version-controlled directory: debug off | R0 |
@@ -1368,7 +1387,7 @@ Owner answer (PRD A-Q10): the release archive is the supported distribution. If 
 
 | Layer | Scope | Examples | Requirements |
 |---|---|---|---|
-| Unit (pure) | C-09 parser, C-10 values, C-13 path logic, C-11 tables, C-06 classification and ranking | 83, 83.0, "83", "83 over 100" all give 83; "x" gives no value; floor table P0 to P3 and none; tie order by agent name | FR-CTR-03, FR-MDL-02, FR-DSP-02, FR-DSP-09, FR-SEC-01 |
+| Unit (pure) | C-09 parser, C-10 values, C-13 path logic, C-11 tables, C-06 classification and ranking | 83, 83.0, "83", "83 over 100" all give 83; "x" gives no value; floor table P0 to P3 and none; override table of section 6.4, including P0 refused and a second plan without the flag blocked; tie order by agent name | FR-CTR-03, FR-MDL-02, FR-DSP-02, FR-DSP-09, FR-SEC-01 |
 | Component | Stores in temporary directories; launcher with stub children; gate with fixtures | Forced mid-write failure leaves previous dedupe index; stub child error appears in diagnostics log; hung stub terminated at bound | FR-PER-05, FR-PER-10, NFR-REL-04 |
 | Component (task ledger) | C-05, C-06 and C-32 across separate plan and complete processes | Completion without a ticket, with a never-issued, consumed or other-task ticket is rejected with one denial record; a fourth recorded clarifying question is rejected; plan with an open question issues no ticket; a review under the author's ticket is rejected; a second reconcile ticket is refused; a P0 architecture result is not accepted before review and reconcile; an unreadable ledger denies; two parallel writers lose no update | FR-INT-02, FR-DSP-05, FR-DSP-07, FR-DSP-12, NFR-SEC-01 |
 | Component (diagnostics rotation) | C-23 with the size bound lowered in a fixture | Appends past the bound rotate the current file to its previous generation and drop the older one; the file count stays at the fixed set; with the lock held or the file kept open, appends still succeed and rotation happens at a later write | NFR-PRF-03, NFR-REL-01 |
@@ -1486,8 +1505,8 @@ Format: ADR-nn | Title | Status | Context | Options considered | Decision | Cons
 | Status | Accepted, including the guidance label for any adaptive prose (Q12 answered by the owner, PRD A-Q12) |
 | Context | The tier floor was documented but not enforced (02 F-28); adaptive weighting was documented but not implemented (02 F-29); explicit model precedence is a best practice (05 §4(a)7 [V]) |
 | Options | (a) Implement adaptive telemetry-weighted scoring (excluded by 03 NG6, PNG-6). (b) Precedence only (repeats 02 F-28). (c) Deterministic precedence chain plus tier floor from explicit minimum tier or criticality, blocked decision when unmet |
-| Decision | (c) per section 6.4; precedence levels Assumption D-A-4; fallback rule D-A-5 |
-| Consequences | Easier: deterministic, testable table. Harder: higher model cost for criticality P0 to P2 (PRD RK-10, intended) |
+| Decision | (c) per section 6.4; precedence levels Assumption D-A-4; fallback rule D-A-5; one-cycle override for criticality P1 and P2 (owner decision 2026-12-29; D-A-23, D-A-24, D-A-25) |
+| Consequences | Easier: deterministic, testable table. Harder: higher model cost for criticality P0 to P2 (PRD RK-10, intended). The floor for P1 and P2 is only as strong as the agent's honest use of the override flag (T-E-12) |
 | Addresses | 02 F-28, F-29; 03 R-30, NG6, Q12; FR-MDL-01 to FR-MDL-03, FR-MDL-06, FR-MDL-07, FR-INT-03 |
 
 ### ADR-09 Canonical score parser and fail-closed gate
@@ -1861,6 +1880,9 @@ PRD open questions OQ-1 to OQ-6 (all answered by the owner on 2026-12-24: OQ-1, 
 | D-A-20 | The force-persist-all override is a request-operation flag or a mode-state setting | C-15, section 5.4 |
 | D-A-21 | Each diagnostics file (log, debug file) is bounded at 10 MiB with one previous generation kept, so the diagnostics location holds at most four files and about 40 MiB. The value is a default chosen by the architect, defined once in C-10; the owner may change it there | C-10, C-23, section 7.2.8 |
 | D-A-22 | The before-tool hook carries no work in the accepted design. A registered hook that only returns allow would add a process start to every tool call for no benefit, so the installer registers it only when ADR-18 option (b) is adopted after DQ-1. FR-PER-09's 5 s budget then binds that hook | C-18, C-28, ADR-18 |
+| D-A-23 | The tier override is an input flag on the plan call, not a mode-state setting, so it cannot outlast its cycle | C-04, C-11, section 6.4 |
+| D-A-24 | The override lowers only the criticality-derived floor; an explicit or role minimum tier still applies | C-11, section 6.4 |
+| D-A-25 | An override is used only when resolution would otherwise be blocked, and picks as close to the floor as the chain and catalog allow | C-11, section 6.4 |
 
 ### 12.4 Design questions (new, for the owner)
 
@@ -1870,6 +1892,7 @@ PRD open questions OQ-1 to OQ-6 (all answered by the owner on 2026-12-24: OQ-1, 
 | DQ-2 | Should the installer record and pin the resolved hook interpreter location to prevent path hijack? | Resolved in the PRD by FR-SEC-11; designed as ADR-23 (history kept) |
 | DQ-3 | Does the host offer a programmatic subagent invocation the runtime could use? (05 §2 C2 [S]) | D-A-1; linked to PRD OQ-5 |
 | DQ-4 | What size bound, if any, applies to the append-only diagnostics files, and what happens at the bound? | Resolved: 10 MiB per file with rotation to one previous generation (D-A-21, section 7.2.8); history kept |
+| DQ-5 | Should the tier override also lower a minimum tier declared by a role or caller, not only the criticality floor? | Open. Designed as no (D-A-24), the more restrictive reading |
 
 ### 12.5 Evidence limits (from 07)
 
@@ -1913,7 +1936,7 @@ PRD open questions OQ-1 to OQ-6 (all answered by the owner on 2026-12-24: OQ-1, 
 | FR-CTR-08 | C-08; EVIDENCE_RECORD | 7.1 |
 | FR-MDL-01 | C-11; ADR-08; D-A-4 | 6.4 |
 | FR-MDL-02 | C-11, C-10; ADR-08 | 6.4 |
-| FR-MDL-03 | C-11; T-T-06 | 6.4, 8.6 |
+| FR-MDL-03 | C-11; T-T-06, T-E-12; D-A-23 to D-A-25 | 6.4, 7.3, 8.6, 8.7 |
 | FR-MDL-04 | C-12, C-14; ADR-11; T-D-03 | 6.4, 8.6 |
 | FR-MDL-05 | C-12; ADR-11; catalog store | 6.4, 7.2.3 |
 | FR-MDL-06 | C-11; MODEL_RESOLUTION; checkpoint modelSummary | 7.1, 7.2.1 |
