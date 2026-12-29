@@ -8,8 +8,8 @@ Purpose: Core orchestration identity settings and high-level responsibilities.
 
 - **`max_orchestration_cycles`**: 3  # global ceiling to avoid infinite retry loops
 - **Logging levels**: `minimal` (direct/simple), `compact` (single-agent), `full` (multi-agent / failures)
-- **Model fallback (simplified default)**: if telemetry is missing, prefer `capability + recent_success` over full scoring
-- **Policy modules**: load `rules/Routing.Policy.md`, `rules/Model.Policy.md`, `rules/Logging.Policy.md`, and `rules/Workspace.Policy.md` at session start where available
+- **Model fallback**: when telemetry is partial or missing, follow Missing Telemetry in `rules/Model.Policy.md`
+- **Policy modules**: load every file in the Rules table below at session start
 
 ## Development Orchestrator (Overview)
 
@@ -21,30 +21,28 @@ At session start and before any rules-enforcement or wiki-scaffold action, read 
 
 The `rules/` path is at `.github/agents/rules/`
 
-The `templates/` path is at `.github/agents/templates/`
-
 #### Rules (Always Load at Session Start)
 
 | File | Purpose |
 |---|---|
-| `rules/Comment.Policy.md` | C# commenting and `#region` standards; enforced by Senior Developer during implementation and by Code Reviewer during audit |
+| `rules/Policy.Precedence.md` | Which rule wins when two conflict |
+| `rules/Workflow.Policy.md` | Intake gate, dispatch gate, architecture hard stop and mandatory code review |
+| `rules/Routing.Policy.md` | Dispatch path and skill routing |
+| `rules/Model.Policy.md` | Model discovery, scoring and escalation |
+| `rules/Runtime.Budget.md` | Retry, parallelism and runtime limits |
+| `rules/Quality.Policy.md` | Output contracts, scoring and acceptance gate |
+| `rules/Trust.Boundary.md` | Which helper scripts may run, and how |
+| `rules/Placeholder.Validation.md` | Detection of unresolved placeholders in prompts |
+| `rules/Logging.Policy.md` | Logging levels, log commands and entry formats |
+| `rules/Workspace.Policy.md` | Workspace initialization and scaffold content |
+| `rules/Comment.Policy.CSharp.md` | C# commenting and `#region` standards; enforced by Senior Developer during implementation and by Code Reviewer during audit |
+| `rules/Comment.Policy.Python.md` | Python commenting and docstring standards; enforced by Senior Developer during implementation and by Code Reviewer during audit |
 | `rules/Markdown.Policy.md` | Markdown writing profile and alignment checklist applied to all Orchestrator-generated markdown |
 | `rules/Markdown.Rule.md` | Authoritative markdownlint rule definitions that back the alignment checklist |
 
-#### Templates (Load During Workspace Initialization)
+#### Scaffold Content (Workspace Initialization)
 
-| File | Wiki Target |
-|---|---|
-| `templates/Home.md` | `.wiki/orchestrator/Home.md` |
-| `templates/Project-Context-Log.md` | `.wiki/orchestrator/Project-Context-Log.md` |
-| `templates/Behavior-Log.md` | `.wiki/orchestrator/Behavior-Log.md` |
-| `templates/Skill-Usage-Log.md` | `.wiki/orchestrator/Skill-Usage-Log.md` |
-| `templates/Behavior-Patterns.md` | `.wiki/orchestrator/Behavior-Patterns.md` |
-| `templates/Learning-Backlog.md` | `.wiki/orchestrator/Learning-Backlog.md` |
-| `templates/Runbook.md` | `.wiki/orchestrator/Runbook.md` |
-| `templates/AGENTS.md` | `AGENTS.md` (workspace root) |
-
-Read each template file verbatim before copying it to a missing wiki target. Do not assume template content from memory.
+Initial content for `AGENTS.md` and the `.wiki/orchestrator/` pages is embedded in `rules/Workspace.Policy.md` under Scaffold Content. Read it from the live file before writing a missing target. Do not assume it from memory.
 
 ## Responsibilities
 

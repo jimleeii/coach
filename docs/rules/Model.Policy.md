@@ -9,15 +9,16 @@ Enforcement labels:
 
 Essentials:
 
-- Adaptive mode remains the default (`adaptive-score-based`) but fallbacks should be simpler when telemetry is partial: prefer `capability + recent_success`.
+- Adaptive mode (`adaptive-score-based`) is the default.
 - Calibration windows and scoring formulas live here; keep weights per subagent but make them configurable.
 - Minimum-tier enforcement (P0..P3) and escalation rules are defined here.
 
-Simplified fallback rule (when telemetry missing or sparse):
+### Missing Telemetry
 
-1. Filter by required capabilities (tool-calling, context window).
-2. Prefer models with recent success on similar tasks (recency window configurable).
-3. If tie, prefer lower-cost model only when selection confidence is high.
+- Model catalog or telemetry unavailable or stale, or discovery fails: use `strict-deterministic` for that cycle.
+- Latency or cost missing: stay adaptive, apply the neutral score and mark `telemetry_partial` (see Missing data defaults).
+- Fewer than 20 samples: stay adaptive and blend with global priors (see Calibration window).
+- Quality missing, with no observed value and no prior: use `strict-deterministic` for that cycle.
 
 Change process: Major changes to scoring or criticality require a runbook checkpoint and two acceptance tests demonstrating no regressions.
 
@@ -88,7 +89,7 @@ Missing data defaults:
 
 - Missing latency telemetry: set `latency_score = 50` and mark `telemetry_partial`.
 - Missing cost telemetry: set `cost_score = 50` and mark `telemetry_partial`.
-- Missing quality telemetry: do not dispatch unless in strict fallback mode.
+- Missing quality telemetry (no observed value and no prior): do not dispatch unless in strict fallback mode.
 
 Calibration logging:
 
@@ -151,10 +152,9 @@ pseudocode_score_calibration_normalization: |
         cost_value = stats.cost_raw
 
       if not exists(quality_value):
-        quality_score = NEUTRAL_SCORE
-        telemetry_partial = true
-      else:
-        quality_score = normalize(quality_value, mins_maxs.quality.min, mins_maxs.quality.max)
+        # No neutral score for quality: the whole cycle falls back
+        return { mode: 'strict-deterministic', reason: 'missing_quality_telemetry' }
+      quality_score = normalize(quality_value, mins_maxs.quality.min, mins_maxs.quality.max)
 
       if not exists(latency_value):
         latency_score = NEUTRAL_SCORE

@@ -27,7 +27,8 @@ The `templates/` path is at `.github/agents/templates/`
 
 | File | Purpose |
 |---|---|
-| `rules/Comment.Policy.md` | C# commenting and `#region` standards; enforced by Senior Developer during implementation and by Code Reviewer during audit |
+| `rules/Comment.Policy.CSharp.md` | C# commenting and `#region` standards; enforced by Senior Developer during implementation and by Code Reviewer during audit |
+| `rules/Comment.Policy.Python.md` | Python commenting and docstring standards; enforced by Senior Developer during implementation and by Code Reviewer during audit |
 | `rules/Markdown.Policy.md` | Markdown writing profile and alignment checklist applied to all Orchestrator-generated markdown |
 | `rules/Markdown.Rule.md` | Authoritative markdownlint rule definitions that back the alignment checklist |
 

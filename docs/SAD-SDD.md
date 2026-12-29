@@ -358,7 +358,7 @@ Session start (FR-PER-14, FR-SKL-07). The hook-to-runner step is a detached proc
 | C-18 | Hook Entry | Windows hook command: the hook configuration names the interpreter and the runner by their configured trusted location, never by ambient search path; reads the payload, snapshots any transcript to a per-run temp file, starts C-19 detached through C-14 and returns within the budget (10 s after-tool, 5 s before-tool). After-tool: the logging path above. Before-tool: no responsibility in the accepted design; it reads and discards the payload and returns allow, with no persistence and no child start. It exists as the entry point of the ticket-checking enforcement hook of ADR-18 option (b), gated on DQ-1, so C-28 registers it only if that option is adopted; until then no before-tool hook runs and the 5 s budget (FR-PER-09) applies from the release that registers it (D-A-22). On the session-start event it starts C-19 to run C-21 | Host hook configuration written by C-28; standard input payload (Copilot shape [U]) | FR-PER-07, FR-PER-09, FR-PER-16, FR-SEC-11, NFR-PRF-02, NFR-POR-01, NFR-REL-01, NFR-REL-04 |
 | C-19 | Detached Log Runner | Uses structured payload fields when the verified host payload shape provides them, otherwise the transcript (FR-PER-16 is gated on verifying the Copilot shape); reads and then deletes the per-run transcript snapshot it was given (only inside the temp location); hands after-tool payloads to C-16 only; writes transcripts through C-15; emits exactly one warning and reports persistence skipped when the logging component cannot be loaded; reports every failure to the diagnostics log; on the session-start event calls C-21 | Started by C-18; uses C-15, C-16, C-21, C-23 | FR-PER-03, FR-PER-07, FR-PER-09, FR-PER-10, FR-PER-11, FR-PER-16, NFR-REL-01, NFR-PRF-03 |
 | C-20 | Retention Pruner | Age-based pruning of curated logs and transcripts with an owner-set window; inactive until the window is set, and says so | Prune operation of C-04 | FR-PER-08 |
-| C-21 | Workspace Initializer | Idempotent creation of the curated log store from templates, the single mode-state location, the task ledger and the version-control ignore rule. Triggered by the initialize operation, by the session-start hook event on Windows and by every plan phase before its first write, so the ignore rule exists before anything is persisted | Initialize operation, session start, plan phase | FR-PER-14, FR-SEC-06 |
+| C-21 | Workspace Initializer | Idempotent creation of the curated log store from the initial content embedded in the policy files, the single mode-state location, the task ledger and the version-control ignore rule. Triggered by the initialize operation, by the session-start hook event on Windows and by every plan phase before its first write, so the ignore rule exists before anything is persisted | Initialize operation, session start, plan phase | FR-PER-14, FR-SEC-06 |
 | C-22 | Root Locator | The only component that resolves the install root (from its own location) and the workspace root, and the location of install-relative helpers | Used by all runtime components including C-28 | FR-SEC-08, FR-PER-13, NFR-MNT-02, NFR-POR-02 |
 | C-23 | Diagnostics Channel | Standard error plus a fixed set of diagnostics files in the per-user data area: one diagnostics log and one debug file, each with one previous generation, all four created together on first use; the debug file is written only while the single debug switch is on. All are append-only, never one file per request and never read on the request path; a file is rotated to its previous generation when it reaches the size bound in C-10 (section 7.2.8, D-A-21). Refuses a location inside a working tree or the install root: it then writes to standard error only, keeps debug output off and warns. Denial records; one-warning rule for degraded components | Used by all runtime components | FR-SEC-05, FR-PER-11, NFR-OBS-02, NFR-OBS-04, NFR-REL-02, NFR-SEC-02, NFR-PRF-03 |
 | C-24 | Skill Index Generator | Explicit, deterministic generation of the metadata-only skill index; never runs on import | Generate-index operation; checked by CG-05 | FR-SKL-04, FR-SKL-05, NFR-POR-04 |
@@ -929,7 +929,7 @@ Formats (Assumption D-A-6): curated pages are append-only markdown; telemetry an
 
 | Item | Design | Source |
 |---|---|---|
-| Location | One workspace-local directory, created by C-21 from templates; ignore rule created at initialization | FR-PER-14, FR-SEC-06; 01 §3.3; 02 F-20 |
+| Location | One workspace-local directory, created by C-21 from content embedded in the policy files; ignore rule created at initialization | FR-PER-14, FR-SEC-06; 01 §3.3; 02 F-20 |
 | Content | Checkpoint pages, transcript area, skill-routing page, mode-state document (single canonical location) | 01 §3.3, §3.4; FR-PER-14 |
 | Writer | C-15 only (C-19 writes transcripts through C-15) | NFR-MNT-01 |
 | Append safety | Appends may come from more than one process (gateway complete phases, detached runners); append locking is added only if the concurrent-writer test planned in PRD A-8 shows a need (UNVERIFIED) | FR-PER-06; 02 F-32 |
@@ -1283,7 +1283,7 @@ flowchart TB
         subgraph ide["VS Code with GitHub Copilot"]
             agentfiles["C-01, C-03 agent files<br/>C-02 policy tree"]
         end
-        inst["Install location - one documented per-user layout<br/>runtime, hook entry, policy tree, templates"]
+        inst["Install location - one documented per-user layout<br/>runtime, hook entry, policy tree"]
         interp["Interpreter at configured trusted location"]
         wsp[("Workspace<br/>curated log store, version-control ignored")]
         udata[("Per-user data area<br/>model catalog, diagnostics log")]
@@ -1328,7 +1328,7 @@ Owner answer (PRD A-Q9): the interpreter-based command-line program is the only 
 
 ### 9.4 Distribution (Q10 answered)
 
-Owner answer (PRD A-Q10): the release archive is the supported distribution. If that answer is ever reversed, C-26 also produces distribution metadata that declares runtime dependencies and an interpreter floor equal to the tested floor, includes policy skills and templates, uses unique top-level names and keeps lint tools in development dependencies; build metadata is never tracked; CG-18 installs it in a clean environment (FR-PKG-09; 02 F-35; 03 NG7). ADR-17.
+Owner answer (PRD A-Q10): the release archive is the supported distribution. If that answer is ever reversed, C-26 also produces distribution metadata that declares runtime dependencies and an interpreter floor equal to the tested floor, includes policy skills (with their embedded initial file content), uses unique top-level names and keeps lint tools in development dependencies; build metadata is never tracked; CG-18 installs it in a clean environment (FR-PKG-09; 02 F-35; 03 NG7). ADR-17.
 
 ### 9.5 CI quality gates
 
@@ -1351,7 +1351,7 @@ Owner answer (PRD A-Q10): the release archive is the supported distribution. If 
 | CG-15 Dependency sets | Runtime set installed in the test job; runtime set holds no linter | Windows and Linux | NFR-MNT-08; 02 F-18, F-35 |
 | CG-16 Frozen entrypoint smoke (conditional on Q9) | See section 9.3 | Windows | FR-PKG-08; 02 F-34 |
 | CG-17 Install parity (conditional on Q1; not delivered by default) | Compares policy skills and agent definition; fails on an explicitly named missing target | Windows and Linux | FR-PKG-06; 02 F-08, F-19 |
-| CG-18 Distribution install (conditional on Q10) | Clean install, import, policy skills and templates present | Linux | FR-PKG-09; 02 F-35 |
+| CG-18 Distribution install (conditional on Q10) | Clean install, import, policy skills present | Linux | FR-PKG-09; 02 F-35 |
 | CG-19 Error-swallowing scan | Static analysis finds no broad error handler that neither re-raises nor emits a warning through C-23 | Linux | NFR-REL-02; 02 F-11, F-15 |
 | CG-20 Hook program resolution | With a decoy interpreter and a decoy runner placed earlier on the search path, the hook runs the configured ones; with the configured location missing, the hook reports and runs nothing | Windows | FR-SEC-11; PRD A-20 |
 | CG-21 Role allow-lists | Each subagent role definition declares an explicit tool allow-list; shell-capable entries are listed in the gate report for review. The trust-boundary tests run once per role and once with a permissive list and give identical results | Linux | FR-SEC-10; 05 §4(a)6 [V] |

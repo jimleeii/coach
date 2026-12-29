@@ -11,7 +11,9 @@ Owner request: support all AI coding clients, allow new subagent roles, discover
 - Review corrections to v1.0: task key returned and required; tasks stay open until closed so the accepted design result survives; one checkpoint per cycle keyed without the ticket; escalation is planned and ticketed; structured handoff fields for the acceptance gate; NFR-SEC-02 moved to R1.
 - Compared with rules/: added Appendix C (conflicts RC-1 to RC-10, gaps RG-1 to RG-10); skill cap 3 changed to 2; model precedence aligned with rules/Model.Policy.
 - Owner decisions: rules/ is the current policy; adopt its scoring rubric (pass 80 with no zero, one revision pass) and mandatory code review. Added FR-DSP-13 to 15, A-35, A-36 (134 requirements); score bands changed from 50/70 to 60/80; role contracts, readiness checklist and report fields brought in from rules/.
+- Owner decision: the templates folder is obsolete; initial file content is embedded in the policy files under rules/. FR-PER-14, FR-PKG-09, C-21, CG-18, A-Q3, RG-9 and Appendix C.3 updated; no requirement added or removed.
 - The v1.0 text is preserved outside this folder in baseline-v1.0/.
+- PRD: added a Python comment policy beside the C# one (renamed to Comment.Policy.CSharp). RG-10 now covers C# and Python, each policy loaded only for work in its language; the Senior Developer's commenting and region statement applies where a language style skill applies, not only a C# one.
 
 ## v1.0 baseline (2026-12-24)
 

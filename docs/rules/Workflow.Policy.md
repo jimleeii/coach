@@ -51,7 +51,7 @@ Implementation cannot begin until architecture output satisfies the readiness ch
 
 ### Workspace Initialization & Wiki Scaffolding
 
-Verify `AGENTS.md` and `.wiki/orchestrator/*` templates exist and create missing files by copying from `templates/`. Append a short note to `.wiki/orchestrator/Project-Context-Log.md` with scaffold results.
+Verify `AGENTS.md` and `.wiki/orchestrator/*` exist and create missing files from the Scaffold Content in `rules/Workspace.Policy.md`. Append a short note to `.wiki/orchestrator/Project-Context-Log.md` with scaffold results.
 
 ### Behavior Monitoring and Wiki Logging
 

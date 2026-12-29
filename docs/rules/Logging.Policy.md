@@ -31,6 +31,29 @@ Configuration:
 
 - `force_persist_all` (boolean, strict override): When `true`, override the logging level decision and treat every orchestration cycle as `full`, persisting artifacts to `.wiki/orchestrator/`. This is a strict override: it takes precedence over all dispatch paths and event flags. Default: `false`.
 
+Log commands (each appends a timestamped entry to files in `.wiki/orchestrator/`, creating them if missing):
+
+- `/full-log` — Appends the entry to: `Behavior-Log.md`, `Behavior-Patterns.md`, `Learning-Backlog.md`, `Project-Context-Log.md`, `Runbook.md`, `Skill-Usage-Log.md`.
+- `/info` — Appends to: `Skill-Usage-Log.md`, `Behavior-Log.md`.
+- `/error` — Appends to: `Behavior-Log.md`, `Project-Context-Log.md`.
+- `/warning` or `/warn` — Appends to: `Behavior-Log.md`, `Behavior-Patterns.md`.
+- `/debug` — Appends to: `Runbook.md`, `Learning-Backlog.md`.
+- `/trace` — Appends to: `Learning-Backlog.md`.
+- Short commands: `/behavior`, `/patterns-log`, `/learning-backlog`, `/project-context`, `/runbook`, `/skill-usage` map to their corresponding single files.
+
+Entry format: a header such as `### 2026-05-08T14:03:00+07:00 — /full-log — <author>`, then an optional `Tags:` line and the message body.
+
+Default runtime configuration (`.wiki/orchestrator/config.json`):
+
+```json
+{
+  "auto_synthesize_on_persist": true,
+  "synthesis_logging": true,
+  "synthesis_capture_output": true,
+  "synthesis_capture_retention_days": 7
+}
+```
+
 Change process: Logging level changes are small, reversible edits to this file and should be noted in `.wiki/orchestrator/Runbook.md`. Skill-usage records should be parsed from Copilot Chat input/output plus explicit runtime invocation hints, then written alongside the cycle logs under `.wiki/orchestrator/`.
 
 ```yaml
@@ -61,4 +84,111 @@ pseudocode_choose_logging_level: |
 
 	# Usage: call choose_logging_level before starting cycle and ensure behavior, skill-usage, and transcript artifacts are persisted per level.
 	# Contract: force_persist_all is a strict override and MUST be honored in both hooks.log_hooks and src.orchestrator_runtime.
+```
+
+## Entry Formats
+
+Append entries at the end of the target file in `.wiki/orchestrator/`, preserving existing content. Keep them compact and factual.
+
+### Entry format: `Behavior-Log.md`
+
+```markdown
+### OBS-YYYYMMDD-XXX
+
+- Timestamp (UTC):
+- Request Type:
+- Subagent:
+- Model Selection: selected_model=<id> | task_type=<type> | criticality=<P0|P1|P2|P3>
+- Routing Mode: persistent=<adaptive-score-based|strict-deterministic> | effective=<adaptive-score-based|strict-deterministic> | source=<default|user-override|fallback-on-failure>
+- Fallback/Override: fallback_used=<yes|no> | fallback_reason=<if any> | override_phrase=<if any>
+- Health Scope: health_workspace_id=<id> | health_session_id=<id> | health_agent_id=<id> | health_task_family=<type> | health_model_id=<id>
+- Health Decision: health_state=<closed|half-open|open> | health_action=<allow|probe|suppress> | health_failure_kind=<if any> | health_reason=<if any>
+- Health Candidates: health_selected_candidates=<comma-separated> | health_suppressed_candidates=<comma-separated> | health_probe_candidate=<if any>
+- Skills Used:
+- Prompt Normalization: performed | skipped | not applicable
+- Contract Score:
+- Outcome: pass | revise | block
+- Failure Mode (if any):
+- Root Cause Hypothesis:
+- Follow-up Action:
+- Related: [Behavior-Patterns](Behavior-Patterns.md#PAT-YYYYMMDD-XXX), [Learning-Backlog](Learning-Backlog.md#LRN-YYYYMMDD-XXX)
+- Compaction Batch: CB-YYYYMMDD-XX
+```
+
+### Entry format: `Behavior-Patterns.md`
+
+```markdown
+### PAT-YYYYMMDD-XXX
+
+- Signal:
+- Frequency:
+- Impact:
+- Affected Subagent(s):
+- Likely Cause:
+- Proposed Policy Change:
+- Status: candidate | applied | rolled_back
+- Compaction Batch: CB-YYYYMMDD-XX
+- Evidence: [Behavior-Log](Behavior-Log.md#OBS-YYYYMMDD-XXX)
+```
+
+### Entry format: `Learning-Backlog.md`
+
+```markdown
+### LRN-YYYYMMDD-XXX
+
+- Priority: low | medium | high | critical
+- Problem:
+- Proposed Change:
+- Scope: routing | skills | contract | acceptance-gate | output-format
+- Safety Check:
+- Owner: Orchestrator
+- Status: pending | in_progress | done | rolled_back
+- Linked Pattern: [Behavior-Patterns](Behavior-Patterns.md#PAT-YYYYMMDD-XXX)
+```
+
+### Entry format: `Project-Context-Log.md`
+
+```markdown
+### CTX-YYYYMMDD-XXX
+
+- Timestamp (UTC):
+- Project/Request:
+- Stage: kickoff | in_progress | checkpoint | completed | blocked
+- Summary:
+  - Completed:
+  - In Progress:
+  - Blockers/Risks:
+  - Next Action:
+- Routing/Policy Changes: mode_change=<yes|no> | override=<yes|no> | fallback=<yes|no>
+- Related: [Behavior-Log](Behavior-Log.md#OBS-YYYYMMDD-XXX), [Learning-Backlog](Learning-Backlog.md#LRN-YYYYMMDD-XXX), [Runbook](Runbook.md#CHG-YYYYMMDD-XXX)
+```
+
+### Entry format: `Runbook.md`
+
+```markdown
+### CHG-YYYYMMDD-XXX
+
+- Date:
+- Trigger Pattern:
+- Change Applied:
+- Expected Effect:
+- Validation Window:
+- Observed Result:
+- Decision: keep | revise | rollback
+- Related Entries: [Behavior-Patterns](Behavior-Patterns.md#PAT-YYYYMMDD-XXX), [Learning-Backlog](Learning-Backlog.md#LRN-YYYYMMDD-XXX)
+```
+
+### Entry format: `Skill-Usage-Log.md`
+
+```markdown
+### SKL-YYYYMMDDHHMMSS
+
+- Timestamp (UTC):
+- Request Type: chat-conversion
+- Routing Path: direct | single-agent | multi-agent
+- Subagent(s):
+- Skills Used (ordered):
+- Invocation Reason:
+- Outcome Impact: positive | neutral | negative
+- Reuse Note:
 ```

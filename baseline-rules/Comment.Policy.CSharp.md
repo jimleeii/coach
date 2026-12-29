@@ -1,4 +1,4 @@
-# Comment Policy
+# C# Comment Policy
 
 This file defines the mandatory commenting and `#region` conventions for all C# code produced or
 reviewed in this workspace. Apply these rules whenever the Senior Developer writes code or the Code
@@ -13,10 +13,12 @@ Reviewer audits it.
 - Orchestrator enforcement: include a "Commenting and Region compliance" line in the Code Reviewer
   contract findings and in the Senior Developer implementation summary
 - Existing code: apply these rules to the members a change adds or modifies. Do not rewrite comments
-  or regions elsewhere in the file as part of an unrelated change.
+  or regions elsewhere in the file as part of an unrelated change. The one exception is adding regions
+  to a changed type that has none (2.1).
 
 In this file, "externally visible" means `public`, `protected` or `protected internal`, inside types
-that are themselves externally visible.
+that are themselves externally visible. "Internal" means `internal` or `private protected`, and also
+`public` or `protected` members of an internal type.
 
 ---
 
@@ -48,10 +50,13 @@ connection = OpenConnection();
 | Externally visible type or member of any kind, including constructors, constants, events and enum members | XML doc comment with `<summary>` and the tags in 1.3 |
 | Externally visible override or interface implementation | `/// <inheritdoc/>`; add tags only for behavior that differs |
 | `extension` block with externally visible members | `<summary>` and a `<param>` for a named receiver on the block, plus normal docs on each member |
-| Anything else (`internal`, `private protected`, `private`, or inside a non-visible type) | None by default; add `///` or `//` when 1.1 calls for a comment |
+| Internal type or member of any kind | XML `<summary>`, or `/// <inheritdoc/>` for an override or interface implementation; other tags are optional |
+| Anything else (`private`, or inside a `private` type) | None by default; add `///` or `//` when 1.1 calls for a comment |
 | Test classes and test methods | None by default; the test name states the scenario |
 
 ### 1.3 XML Documentation Tags
+
+The "Required" rules below apply to externally visible code. Internal code requires only `<summary>`.
 
 | Tag | Rule |
 | --- | --- |
@@ -99,8 +104,8 @@ private const int SequencePrefixLength = 2;
 - Do not guess. If the reason for existing code is unknown, do not invent one in a comment.
 - Do not remove an existing comment that is still accurate and useful.
 - Do not leave commented-out code; delete it.
-- A `TODO` must cite a tracked work item: `// TODO: #1234 Remove the fallback after the migration.`
-  Without one, list the follow-up in the implementation summary instead. Do not use `HACK` or `UNDONE`.
+- A `TODO` must say what remains to be done. Citing a work item is optional:
+  `// TODO: #1234 Remove the fallback after the migration.` Do not use `HACK` or `UNDONE`.
 
 ### 1.6 Compiler Checks
 
@@ -125,13 +130,12 @@ A clean build is not proof of compliance. The compiler does not report a missing
 
 ### 2.1 When to Use Regions
 
-Regions are optional, and their absence is never a finding.
+Regions are mandatory. Organize the members of every class, struct and record into regions.
 
-- New file: omit regions unless the surrounding project already uses them.
-- Existing type without regions: do not add them.
+- New type: use regions from the start.
+- Existing type without regions: when adding or modifying its members, add regions to the whole type in
+  the same change. Do not mix region and non-region styles in one type.
 - Existing type with regions: place new members in the matching region.
-
-Rules 2.2 to 2.4 apply only to types that use regions.
 
 ### 2.2 Canonical Region Order
 
@@ -186,15 +190,16 @@ and modified code.
 - [ ] Every externally visible type and member has `<summary>` and the tags that 1.3 requires
 - [ ] Externally visible overrides and interface implementations use `<inheritdoc/>`, plus tags for
   behavior that differs
+- [ ] Every internal type and member has `<summary>` or `<inheritdoc/>`
 - [ ] Other code has comments where 1.1 calls for them, and none that restate the code
 - [ ] Every comment matches the current code, with no change history or invented reasons
-- [ ] No commented-out code, and every `TODO` cites a work item
+- [ ] No commented-out code, and every `TODO` says what remains
 - [ ] No documentation warnings from 1.6, and none suppressed
 
 ### Regions
 
-- [ ] No regions added to an existing type that had none
-- [ ] Where regions are used: canonical order, identical labels, at least 2 members, at most one nested
+- [ ] Every changed class, struct and record is organized into regions
+- [ ] Regions follow: canonical order, identical labels, at least 2 members, at most one nested
   level
 - [ ] No region spans multiple types, sits inside a method body, or hides commented-out code
 
@@ -214,6 +219,9 @@ pseudocode_comment_and_region_check: |
             findings.append({level: 'High', issue: 'Missing <inheritdoc/>', location: decl.location})
         else if not has_required_tags(decl):  # section 1.3
           findings.append({level: 'High', issue: 'Missing required XML documentation', location: decl.location})
+      else if decl.is_internal:
+        if not (has_summary(decl) or has_inheritdoc(decl)):
+          findings.append({level: 'High', issue: 'Missing <summary> on internal code', location: decl.location})
       else if needs_explanation(decl) and not has_comment(decl):  # section 1.1
         findings.append({level: 'Low', issue: 'Non-obvious code lacks a comment', location: decl.location})
 
@@ -222,10 +230,14 @@ pseudocode_comment_and_region_check: |
         findings.append({level: 'High', issue: 'Comment contradicts code', location: comment.location})
       if is_commented_out_code(comment):
         findings.append({level: 'Medium', issue: 'Commented-out code', location: comment.location})
-      if restates_code(comment) or narrates_change(comment) or is_untracked_todo(comment):
-        findings.append({level: 'Low', issue: 'Redundant, historical or untracked comment', location: comment.location})
+      if restates_code(comment) or narrates_change(comment) or is_empty_todo(comment):
+        findings.append({level: 'Low', issue: 'Redundant, historical or empty comment', location: comment.location})
 
-    for each region in changed_code.regions:  # no regions means no findings
+    for each type in changed_code.classes_structs_records:
+      if has_groupable_members(type) and not has_regions(type):  # section 2.1
+        findings.append({level: 'Medium', issue: 'Type not organized into regions', location: type.location})
+
+    for each region in changed_code.regions:
       if region.breaks_any_rule_in_section_2:
         findings.append({level: 'Medium', issue: 'Region rule broken', location: region.location})
 
@@ -241,14 +253,13 @@ requires.
 
 | Previous rule | Current rule | Basis |
 | --- | --- | --- |
-| Comments on nearly all `internal` and `private` code | Only where the code needs explaining | [Microsoft][tags] asks only for publicly visible types and members; [Google][google] favors "why" over "what". StyleCop's [default][stylecop] still requires `internal` docs. |
+| Comments on nearly all `private` code | Only where the code needs explaining | [Microsoft][tags] asks only for publicly visible types and members; [Google][google] favors "why" over "what". |
 | `<remarks>` on every `abstract` and `sealed` class | Only for non-obvious behavior | Judgement |
-| Every class organized into regions, added to existing files when edited | Regions optional and not added to existing types | Opinion: StyleCop [SA1124][sa1124] rejects all regions; [Microsoft][regions] describes them neutrally |
 | No rule for constructors, events, enum members or `extension` blocks | Documented when externally visible | [Microsoft][tags], [extension blocks][extension] |
 | Overrides only | `<inheritdoc/>` also on interface implementations | [Microsoft][tags] |
 | `<returns>` on every non-`void` method | Optional for non-generic `Task` and `ValueTask` | Judgement |
 | No rule for tests | Tests exempt from XML docs | Judgement |
-| No `TODO` rule | `TODO` must cite a work item | Judgement; [Roslyn][roslyn] bans `TODO` and tracks issues instead |
+| No `TODO` rule | `TODO` must say what remains; a work item is optional | Judgement |
 | No rule on history in comments | Comments describe current code only | [Roslyn][roslyn] |
 | No rule on compiler warnings | Documentation warnings must be clean where the project enables them | Judgement, using [Microsoft][cs1591]'s existing check |
 | No region stated for `internal` methods | `Public Methods` | Judgement |
@@ -257,8 +268,5 @@ requires.
 [tags]: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/xmldoc/recommended-tags
 [cs1591]: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/xmldoc/
 [google]: https://google.github.io/eng-practices/review/reviewer/looking-for.html
-[stylecop]: https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/Configuration.md
-[sa1124]: https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1124.md
-[regions]: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/preprocessor-directives#defining-regions
 [extension]: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/extension
 [roslyn]: https://github.com/dotnet/roslyn/blob/main/.github/copilot-instructions.md
