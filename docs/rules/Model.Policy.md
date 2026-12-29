@@ -461,9 +461,18 @@ Audit and logging:
 
 Implementation notes:
 
-- Add an optional `model` parameter to the client's subagent call. If the client's tooling cannot be changed, include `model` in the `spawn` `context` field as a temporary measure.
+- Add an optional `model` parameter to the client's subagent call. If the client's tooling cannot be changed, pass `model` in the context handed to the subagent as a temporary measure, and treat it as a request the client may ignore.
 - Ensure the orchestrator performs `isAllowed()` checks: existence in catalog, capability_tier, required tool support, and criticality enforcement before accepting an override.
 - Update tests to verify: explicit override honored; override blocked by policy falls back to the next level; no override uses the role manifest, then the selected model; no allowed candidate returns `blocked`.
+
+### Clients That Cannot Select or Report a Model
+
+Some clients cannot set the model for a subagent, or do not report which model ran. On such a client:
+
+- Run on the model the client provides. Do not claim that a different model was used.
+- The tier floor is advisory. Say so in the report and set `selected_model: unknown` if the client does not report the model.
+- Mark criticality `P0` work `blocked`.
+- Set `fallback_used: yes` and give the missing capability as `fallback_reason`.
 
 ### Model Selection Report Examples
 

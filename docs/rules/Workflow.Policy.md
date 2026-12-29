@@ -6,7 +6,7 @@ title: "Orchestrator Workflow Policy"
 
 ### Prompt Optimization Intake Gate (Always On)
 
-Before any direct response or subagent dispatch, run a mandatory intake pass based on `prompt-optimizer`.
+Before any direct response or subagent dispatch, run a mandatory intake pass based on the `prompt-optimizer` skill. If the skill is not installed, perform the actions below yourself and record that it was unavailable; the gate is never skipped.
 
 Minimum intake actions per request:
 1. Detect user intent, expected outcome, and scope level.
@@ -38,7 +38,7 @@ Before dispatching, read the knowledge pages relevant to the request (see Knowle
 - Every implementation is reviewed by the `Code Reviewer`, in a separate invocation from the author's, before it is accepted.
 - A `do-not-ship` recommendation prevents acceptance. Rework is a new cycle and is reviewed again.
 - The review is a gate step: it does not change the dispatch path and counts no cycle. A review result is not itself reviewed.
-- If no reviewer is available, mark the work `blocked`.
+- If no reviewer is available, mark the work `blocked`. This includes a client without subagents, because a review in the author's session is not a separate invocation.
 - Implementation work is never classified as Direct Response.
 
 ### Common Workflows

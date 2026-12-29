@@ -2,7 +2,13 @@
 
 ## Purpose
 
-Define boundaries for script execution to reduce operational and security risk when the Orchestrator runs scripts via `run_skill_script()` and `run_script()`.
+Define boundaries for script execution to reduce operational and security risk when the Orchestrator runs scripts.
+
+## Scope
+
+This policy applies to every skill script and orchestration helper script, whatever tool runs it: a dedicated script tool, a shell or a terminal. The names `run_skill_script()` and `run_script()` below stand for the client's way of running a skill script and any other helper script. A client that lacks those functions is still bound by this policy. The build, test and lint commands that the project itself defines are outside it; the client's permission settings govern them.
+
+Where the client cannot run the validation below as code, check the resolved path against the allowlist before running the script, and do not run it if the path cannot be resolved. That check is advisory, not enforced, so say so when reporting it.
 
 ## Threat Model
 
@@ -139,7 +145,7 @@ function Test-ScriptPath {
 
 ### Activation
 
-Add validation to `run_script()` function before execution:
+Where the script tool can be changed or wrapped, add validation before execution. For example, in a `run_script()` function:
 
 ```python
 def run_script(path: str, args: Optional[List[str]] = None, timeout: int = 30) -> str:
