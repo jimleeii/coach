@@ -10,7 +10,7 @@ The wiki in `.wiki/orchestrator/` is a knowledge base for improving the Orchestr
 
 - **`max_orchestration_cycles`**: 3  # global ceiling to avoid infinite retry loops
 - **Logging levels**: `minimal` (direct/simple), `compact` (single-agent), `full` (multi-agent / failures)
-- **Model fallback**: when telemetry is partial or missing, follow Missing Telemetry in `rules/Model.Policy.md`
+- **Model fallback**: when the model catalog or pass-rate history is missing, follow Missing History in `rules/Model.Policy.md`
 - **Policy modules**: load every file in the Rules table below at session start
 
 ## Development Orchestrator (Overview)

@@ -1,26 +1,24 @@
 ## Model Selection Policy
 
-Purpose: Encapsulate model discovery, scoring, and deterministic fallback behavior.
+Purpose: Encapsulate model discovery, pass-rate ranking, and deterministic fallback behavior.
 
 Enforcement labels:
 
 - **Runtime-enforced**: model precedence and the minimum tier.
-- **Model guidance**: everything else in this file, including adaptive score-based selection, calibration and weights. The runtime does not implement telemetry-weighted scoring.
+- **Model guidance**: everything else in this file, including pass-rate ranking. No runtime computes pass rates; you count them from the behavior log.
 
 Essentials:
 
-- Adaptive mode (`adaptive-score-based`) is the default.
-- Calibration windows and scoring formulas live here; keep weights per subagent but make them configurable.
+- Adaptive mode (`adaptive-score-based`) is the default. Its score is the pass rate per model and task type.
 - Minimum-tier enforcement (P0..P3) and escalation rules are defined here.
 
-### Missing Telemetry
+### Missing History
 
-- Model catalog or telemetry unavailable or stale, or discovery fails: use `strict-deterministic` for that cycle.
-- Latency or cost missing: stay adaptive, apply the neutral score and mark `telemetry_partial` (see Missing data defaults).
-- Fewer than 20 samples: stay adaptive and blend with global priors (see Calibration window).
-- Quality missing, with no observed value and no prior: use `strict-deterministic` for that cycle.
+- Model catalog unavailable or stale, or discovery fails: use `strict-deterministic` for that cycle.
+- No behavior log, an unreadable log, or no model with enough graded dispatches: stay adaptive and use the priority order (see Pass-Rate Ranking).
+- Latency, tokens or cost unknown: log `unknown`. They do not affect selection.
 
-Change process: Major changes to scoring or criticality require a runbook checkpoint and two acceptance tests demonstrating no regressions.
+Change process: Major changes to ranking or criticality require a runbook checkpoint and two acceptance tests demonstrating no regressions.
 
 ## Full Model Selection Policy (migrated)
 
@@ -31,7 +29,7 @@ Change process: Major changes to scoring or criticality require a runbook checkp
 - Mode switch triggers:
   - User explicitly requests strict mode
   - Reliability incident requires predictable routing
-  - Model catalog/telemetry is unavailable or stale
+  - Model catalog is unavailable or stale
 
 ### Environment Discovery
 
@@ -42,181 +40,63 @@ Before dispatching subagents in each orchestration cycle:
 
 - `model_id`
 - `capability_tier` (`frontier`, `balanced`, `economy`)
-- `quality_score` (0-100)
-- `latency_score` (0-100, higher is faster)
-- `cost_score` (0-100, higher is cheaper)
 - `context_window`
-- `tool_call_reliability` (pass/fail trend)
+- `tool_call_support`
 
 3. Mark any model as ineligible if it fails hard constraints:
 
 - Required tool-calling support missing
 - Context window insufficient for the task
-- Repeated recent failures for similar tasks
 
 If discovery fails, switch to `strict-deterministic` mode for that cycle.
 
-### Score Calibration and Normalization
+### Pass-Rate Ranking
 
-Normalize provider telemetry before adaptive scoring so models from different backends are comparable.
+Adaptive mode ranks models by how often their work passed, for the same task type.
 
-Calibration window:
+Source: the `Dispatches` lines in `.wiki/orchestrator/Behavior-Log.md` (format in `rules/Logging.Policy.md`), from the entries of the last 14 days, at most the newest 100 entries. Read the log once, before choosing a model.
 
-- Use rolling 14-day telemetry when available.
-- Require at least 20 completed tasks per model for high-confidence calibration.
-- If sample size is below 20, blend with global priors using 60% prior, 40% observed.
+Counting, per `selected_model` and `task_type`:
 
-Normalization rules (all outputs on 0-100 scale):
+- `graded`: dispatches with a known model and a `graded_by` other than `none`.
+- `passed`: graded dispatches with `result=pass` and `revisions=0`.
+- `pass_rate = passed / graded`.
+- `mean_contract_score`: mean of the known `contract_score` values of the graded dispatches.
+- A model is **proven** for a task type when `graded >= 5`.
 
-- `quality_score`: map rubric pass quality and contract completeness to 0-100.
-- `latency_score`: convert p95 end-to-end latency with inverse min-max normalization.
-- `cost_score`: convert blended per-task cost (token and tool overhead) with inverse min-max normalization.
+Ranking, over the eligible models at or above the minimum tier:
 
-Reference formulas:
+1. Skip a model with `result=block` in 2 or more of its newest 5 dispatches for the task type, while another eligible model remains.
+2. If any model is proven with `pass_rate >= 0.80`, take the highest pass rate. Among those within 0.10 of it, take the lower tier, then the higher `mean_contract_score`, then the first `model_id` in name order.
+3. Otherwise take the first model in the task type's priority order (see Strict Deterministic Fallback) that is not proven below 0.80.
+4. If every model is proven below 0.80, take the highest pass rate.
 
-- `normalized = 100 * (x - min_x) / (max_x - min_x)`
-- `inverse_normalized = 100 * (max_x - x) / (max_x - min_x)`
-- If `max_x == min_x`, assign neutral score `50`.
-
-Reliability adjustment:
-
-- Apply a reliability multiplier after weighted score:
-  - `reliability_factor = clamp(success_rate_30d, 0.85, 1.05)`
-  - `final_selection_score = selection_score * reliability_factor`
-- If a model has 2+ recent hard failures in similar tasks, mark ineligible regardless of score.
-
-Missing data defaults:
-
-- Missing latency telemetry: set `latency_score = 50` and mark `telemetry_partial`.
-- Missing cost telemetry: set `cost_score = 50` and mark `telemetry_partial`.
-- Missing quality telemetry (no observed value and no prior): do not dispatch unless in strict fallback mode.
-
-Calibration logging:
-
-- Include `telemetry_window_days`, `sample_size`, and `telemetry_partial` in the model selection report when applicable.
+Ranking never lowers the minimum tier, and it chooses only the orchestrator's `selected_model`: an explicit `model` or a role manifest model still takes precedence (see Per-Subagent Model Override and Precedence). A model that is never dispatched gets no history, so name it explicitly to try it.
 
 ```yaml
-pseudocode_score_calibration_normalization: |
-  # Score Calibration & Normalization - Pseudocode
+pseudocode_pass_rate_ranking: |
+  function rank(eligible, task_type, history):   # eligible is already tier-filtered
+    ordered = sort_by_priority(eligible, task_type)   # ties by model_id
+    healthy = [m for m in ordered if recent_blocks(history, m, task_type) < 2]
+    pool = healthy if healthy is not empty else ordered
 
-  # Constants
-  MIN_SAMPLE = 20
-  CAL_WINDOW_DAYS = 14
-  PRIOR_BLEND_WEIGHT = 0.60
-  PRIOR_OBS_WEIGHT = 0.40
-  RELIABILITY_CLAMP_MIN = 0.85
-  RELIABILITY_CLAMP_MAX = 1.05
-  NEUTRAL_SCORE = 50
+    proven = [m for m in pool if graded(history, m, task_type) >= 5]
+    good = [m for m in proven if pass_rate(history, m, task_type) >= 0.80]
+    if good is not empty:
+      best = max(pass_rate of each m in good)
+      close = [m for m in good if best - pass_rate(m) <= 0.10]
+      return first of close by (lower tier, higher mean_contract_score, model_id)
 
-  # Helpers
-  function clamp(x, lo, hi):
-    return max(lo, min(hi, x))
-
-  function normalize(value, min_x, max_x):
-    if max_x == min_x:
-      return NEUTRAL_SCORE
-    return 100 * (value - min_x) / (max_x - min_x)
-
-  function inverse_normalize(value, min_x, max_x):
-    if max_x == min_x:
-      return NEUTRAL_SCORE
-    return 100 * (max_x - value) / (max_x - min_x)
-
-  function blend_with_prior(observed, prior):
-    return PRIOR_BLEND_WEIGHT * prior + PRIOR_OBS_WEIGHT * observed
-
-  # Main routine
-  function calibrate_and_normalize(models, telemetry_window_days = CAL_WINDOW_DAYS):
-    telemetry_stats = collect_telemetry(models, telemetry_window_days)
-
-    mins_maxs = compute_min_max(telemetry_stats, metrics=[quality_raw, latency_raw, cost_raw], priors=global_priors())
-
-    results = {}
-    for model in models:
-      stats = telemetry_stats.get(model, {})
-      sample_size = stats.sample_size or 0
-      telemetry_partial = false
-
-      if sample_size < MIN_SAMPLE:
-        observed_quality = stats.quality_raw if exists(stats.quality_raw) else global_priors().quality
-        observed_latency = stats.latency_raw if exists(stats.latency_raw) else global_priors().latency
-        observed_cost = stats.cost_raw if exists(stats.cost_raw) else global_priors().cost
-
-        quality_value = blend_with_prior(observed_quality, global_priors().quality)
-        latency_value = blend_with_prior(observed_latency, global_priors().latency)
-        cost_value = blend_with_prior(observed_cost, global_priors().cost)
-        telemetry_partial = true
-      else:
-        quality_value = stats.quality_raw
-        latency_value = stats.latency_raw
-        cost_value = stats.cost_raw
-
-      if not exists(quality_value):
-        # No neutral score for quality: the whole cycle falls back
-        return { mode: 'strict-deterministic', reason: 'missing_quality_telemetry' }
-      quality_score = normalize(quality_value, mins_maxs.quality.min, mins_maxs.quality.max)
-
-      if not exists(latency_value):
-        latency_score = NEUTRAL_SCORE
-        telemetry_partial = true
-      else:
-        latency_score = inverse_normalize(latency_value, mins_maxs.latency.min, mins_maxs.latency.max)
-
-      if not exists(cost_value):
-        cost_score = NEUTRAL_SCORE
-        telemetry_partial = true
-      else:
-        cost_score = inverse_normalize(cost_value, mins_maxs.cost.min, mins_maxs.cost.max)
-
-      success_rate = stats.success_rate_30d or global_priors().success_rate
-      reliability_factor = clamp(success_rate, RELIABILITY_CLAMP_MIN, RELIABILITY_CLAMP_MAX)
-
-      if stats.hard_failures >= 2:
-        eligible = false
-      else:
-        eligible = true
-
-      selection_score = w_quality * quality_score + w_latency * latency_score + w_cost * cost_score
-      final_selection_score = selection_score * reliability_factor
-
-      results[model] = {
-        selection_score: selection_score,
-        final_selection_score: final_selection_score,
-        quality_score: quality_score,
-        latency_score: latency_score,
-        cost_score: cost_score,
-        reliability_factor: reliability_factor,
-        telemetry_window_days: telemetry_window_days,
-        sample_size: sample_size,
-        telemetry_partial: telemetry_partial,
-        eligible: eligible
-      }
-
-    return results
-
-  # Usage notes: provide weights `w_quality`, `w_latency`, `w_cost` per subagent at selection time.
+    for m in pool:
+      if m not in proven:
+        return m
+    return the m in pool with the highest pass_rate
 ```
-
-### Adaptive Score-Based Selection
-
-For each eligible model and subagent task, compute:
-
-`selection_score = w_quality * quality_score + w_latency * latency_score + w_cost * cost_score`
-
-Weight profiles by subagent:
-
-| Subagent | `w_quality` | `w_latency` | `w_cost` | Rationale |
-|---|---:|---:|---:|---|
-| Software Architect | 0.60 | 0.15 | 0.25 | Prioritize reasoning depth and design quality |
-| Senior Developer | 0.50 | 0.25 | 0.25 | Balance implementation quality and turnaround speed |
-| Code Reviewer | 0.65 | 0.20 | 0.15 | Prioritize correctness, risk detection, and precision |
 
 Selection rules:
 
-- Choose the highest score among eligible models.
-- If top two models are within 3 points, prefer lower cost.
-- The minimum tier for the task criticality always applies; score never lowers it.
-- Log selected model and top-2 runner-up scores in behavior logs.
+- The minimum tier for the task criticality always applies; pass rate never lowers it.
+- Log the selected model's `passed/graded` and up to 2 runners-up in the behavior log.
 
 ### Strict Deterministic Fallback
 
@@ -240,7 +120,7 @@ Deterministic rules:
 
 - Do not use `economy` tier for final quality gate if `frontier` or `balanced` is available.
 - Do not optimize cost at the expense of contract completeness.
-- If selection confidence is low, prefer quality over speed.
+- If history is thin, prefer the priority order over a cheaper untried model.
 - Keep model policy changes small and reversible; log all policy adjustments in runbook entries.
 
 ### Task Criticality Classifier
@@ -265,8 +145,8 @@ Enforcement rules:
 
 - Reject model candidates below the minimum tier for the assigned criticality.
 - If no candidate meets minimum tier:
-  - In strict mode: mark `blocked` and request user override.
-  - In adaptive mode: attempt one controlled fallback at or above the minimum tier, then mark `blocked`.
+  - In strict mode: mark `blocked` and request user override where one is allowed.
+  - In adaptive mode: the same. Both modes then follow Blocked Decision Escalation Policy.
 - Always include `criticality` and `minimum_tier_enforced` in the model selection report.
 
 ### Mode Control Interface
@@ -289,7 +169,7 @@ Control behavior:
 - `return to adaptive`: Set persistent mode to `adaptive-score-based`.
 - `adaptive for this run`: Use `adaptive-score-based` only for the current orchestration cycle, then revert to prior persistent mode.
 - `show model routing mode`: Return active mode, persistent mode, and reason for current selection.
-- `approve temporary tier override for this run`: Allow a `P1` or `P2` dispatch below the enforced minimum tier for the current orchestration cycle only, with an explicit risk note. It never applies to `P0` and is never persisted.
+- `approve temporary tier override for this run`: Allow a `P1` or `P2` dispatch below the enforced minimum tier for the current orchestration cycle only, with an explicit risk note, reason, approver and timestamp. It never applies to `P0` and is never persisted.
 
 State and logging requirements:
 
@@ -320,13 +200,13 @@ If model selection is blocked due to minimum tier constraints or unavailable eli
 
 Escalation steps:
 
-1. Re-run discovery once to refresh availability and telemetry.
+1. Re-run discovery once to refresh availability.
 2. Retry selection once using the same criticality and policy mode.
 3. If still blocked, return a `blocked` status with:
 
 - `criticality`
 - `minimum_tier_enforced`
-- top unavailable/ineligible candidates and reason
+- top unavailable/ineligible candidates and why each was rejected
 - recommended override phrase (if safe)
 
 4. Wait for user decision before proceeding.
@@ -341,7 +221,7 @@ Override policy:
 
 - Tier overrides require explicit user phrase and last for one run. There is no persistent override.
 - `P0` tasks cannot be overridden: they run on `frontier` or are blocked.
-- Any override must append a visible risk note in both dispatch output and behavior log.
+- Any override must append a visible risk note in both dispatch output and behavior log, and record its reason, approver (user or operator) and timestamp.
 
 Escalation output snippet:
 
@@ -369,14 +249,12 @@ Required fields:
 - `effective_mode`
 - `mode_source`
 - `selected_model`
+- `model_source` (the precedence level that selected the model)
 - `selection_reason`
-- `score_weights` (adaptive mode only)
-- `top_candidates` (up to 3 with score or priority order)
+- `history` (`passed/graded` of the selected model, or `none`; adaptive mode only)
+- `top_candidates` (up to 3 with pass rate or priority order)
 - `hard_constraints_checked`
 - `fallback_used` (`yes`/`no`)
-- `telemetry_window_days` (include when telemetry is partial or calibration window is non-standard)
-- `sample_size` (include when below high-confidence threshold of 20 tasks)
-- `telemetry_partial` (flag as `true` when latency or cost telemetry is missing)
 
 Output template:
 
@@ -389,20 +267,21 @@ Model Selection Report
 - effective_mode: <adaptive-score-based|strict-deterministic>
 - mode_source: <default|user-override|fallback-on-failure>
 - selected_model: <model_id>
+- model_source: <subagent_assigned_model|role_manifest_model|parent_selected_model|cycle_selected_model|global_default_model>
 - selection_reason: <short reason>
-- score_weights: <quality=X, latency=Y, cost=Z>   # adaptive only
+- history: <passed/graded|none>   # adaptive only
 - top_candidates:
- - <model_a>: <score or priority_rank>
- - <model_b>: <score or priority_rank>
- - <model_c>: <score or priority_rank>
-- hard_constraints_checked: <tool-calling, context-window, reliability>
+ - <model_a>: <passed/graded or priority_rank>
+ - <model_b>: <passed/graded or priority_rank>
+ - <model_c>: <passed/graded or priority_rank>
+- hard_constraints_checked: <tool-calling, context-window>
 - fallback_used: <yes|no>
 ```
 
 Template usage rules:
 
 - Always emit this report for each dispatch.
-- If strict mode is active, replace numeric scores with deterministic priority rank.
+- If strict mode is active, omit `history` and give each candidate its priority rank.
 - If fallback occurs, append one line: `fallback_reason: <reason>`.
 - Keep report concise; maximum 18 lines per subagent.
 
@@ -417,6 +296,7 @@ Support explicit per-subagent model assignment when dispatching subagents, with 
 
 Behavioral rules:
 
+- An explicit `model` or a role manifest model turns pass-rate ranking off for that dispatch. Say so in `selection_reason`.
 - A candidate that is unavailable or violates hard policy (minimum tier, missing capabilities) is skipped; use the next level and record `fallback_reason`.
 - If no candidate at any level meets the minimum tier, mark `blocked`.
 - Always emit the `Model Selection Report` for the subagent showing which precedence branch was used and any fallback reason.
@@ -444,12 +324,16 @@ function resolveModelForSubagent(spawnPayload, roleManifest, parentContext) {
   [parentContext.cycle_selected_model, 'cycle_selected_model'],
   [global_default_model, 'global_default_model']
  ]
+ skipped = []
  for ([model, source] of candidates) {
-  if (model && isAllowed(model)) {
-   return { model, source }
+  if (!model) continue
+  reason = whyNotAllowed(model)   // null when allowed
+  if (!reason) {
+   return { model, source, fallback_reason: skipped }
   }
+  skipped.push({ model, source, reason })
  }
- return { status: 'blocked' }
+ return { status: 'blocked', fallback_reason: skipped }
 }
 ```
 
@@ -462,7 +346,7 @@ Audit and logging:
 Implementation notes:
 
 - Add an optional `model` parameter to the client's subagent call. If the client's tooling cannot be changed, pass `model` in the context handed to the subagent as a temporary measure, and treat it as a request the client may ignore.
-- Ensure the orchestrator performs `isAllowed()` checks: existence in catalog, capability_tier, required tool support, and criticality enforcement before accepting an override.
+- Ensure the orchestrator performs `whyNotAllowed()` checks: existence in catalog, capability_tier, required tool support, and criticality enforcement before accepting an override.
 - Update tests to verify: explicit override honored; override blocked by policy falls back to the next level; no override uses the role manifest, then the selected model; no allowed candidate returns `blocked`.
 
 ### Clients That Cannot Select or Report a Model
@@ -489,13 +373,14 @@ Model Selection Report
 - effective_mode: adaptive-score-based
 - mode_source: default
 - selected_model: <model-a>
-- selection_reason: highest final score with strong architecture quality
-- score_weights: quality=0.60, latency=0.15, cost=0.25
+- model_source: cycle_selected_model
+- selection_reason: highest pass rate for architecture
+- history: 9/10
 - top_candidates:
- - <model-a>: 92.4
- - <model-b>: 90.8
- - <model-c>: 87.1
-- hard_constraints_checked: tool-calling, context-window, reliability
+ - <model-a>: 9/10
+ - <model-b>: 7/9
+ - <model-c>: 2/3 (unproven)
+- hard_constraints_checked: tool-calling, context-window
 - fallback_used: no
 ```
 
@@ -510,13 +395,14 @@ Model Selection Report
 - effective_mode: adaptive-score-based
 - mode_source: default
 - selected_model: <model-c>
-- selection_reason: best quality/latency/cost balance for implementation scope
-- score_weights: quality=0.50, latency=0.25, cost=0.25
+- model_source: cycle_selected_model
+- selection_reason: within 0.10 of the best pass rate and in a lower tier
+- history: 7/8
 - top_candidates:
- - <model-c>: 89.6
- - <model-a>: 89.2
- - <model-b>: 87.5
-- hard_constraints_checked: tool-calling, context-window, reliability
+ - <model-c>: 7/8
+ - <model-a>: 9/10
+ - <model-b>: 4/6
+- hard_constraints_checked: tool-calling, context-window
 - fallback_used: no
 ```
 
@@ -531,12 +417,13 @@ Model Selection Report
 - effective_mode: strict-deterministic
 - mode_source: fallback-on-failure
 - selected_model: <model-b>
+- model_source: cycle_selected_model
 - selection_reason: primary frontier model unavailable, next priority selected
 - top_candidates:
  - <model-a>: priority_rank=1 (unavailable)
  - <model-b>: priority_rank=2 (selected)
  - <model-c>: priority_rank=3
-- hard_constraints_checked: tool-calling, context-window, reliability
+- hard_constraints_checked: tool-calling, context-window
 - fallback_used: yes
 - fallback_reason: provider timeout on priority_rank=1
 ```

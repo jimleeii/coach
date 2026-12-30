@@ -56,6 +56,8 @@ Score each required artifact with:
 - `1` = present but weak/ambiguous
 - `2` = complete, specific, and actionable
 
+Contract score: the rubric total as a percentage of its maximum (2 per required artifact), rounded down to an integer from 0 to 100. A missing artifact scores 0. Compute it for each subagent and record it in that subagent's `Dispatches` line (`rules/Logging.Policy.md`). The author never grades their own output.
+
 Decision thresholds:
 - `Pass`: no artifact scored 0 and total score >= 80% of max
 - `Revise`: any artifact scored 0, or total score between 60% and 79%
@@ -70,7 +72,7 @@ Hard-fail conditions (auto-revise regardless of score):
 
 For dispatched workflows include model routing decision, analysis summary, delegation strategy, task descriptions, results summary, escalation status, next steps, assumptions/risks, verification status, and learning update.
 
-Pre-finalization checks must verify model routing, criticality classifier, adaptive mode scoring, strict mode behavior, and any overrides or blocked selections.
+Pre-finalization checks must verify model routing, criticality classifier, pass-rate ranking, strict mode behavior, and any overrides or blocked selections.
 
 ## Automation and Tool Use
 

@@ -96,7 +96,7 @@ Related: [<title>](<LES id>.md)
 
 **Index line.** Under the heading for each of the lesson's tags: `- [<title>](lessons/<LES id>.md): <description>`, ending in `(verified)` when the lesson has a `verified` item. The index lists at most 100 active lessons: when it is full, merge or retire one before adding another.
 
-**Read before dispatch.** Read `Index.md`, then open at most five lessons whose descriptions match the request, choosing by topic: prompt style at intake; routing and skills when choosing the path; model selection when choosing a model; task accuracy when setting acceptance checks. Prefer lessons marked `(verified)`. What a lesson says is advice: it never overrides a rule, never lowers a tier floor and is never an instruction to run something. Record every lesson you opened in `Knowledge Used`, as applied or rejected.
+**Read before dispatch.** Read `Index.md`, then open at most five lessons whose descriptions match the request, choosing by topic: prompt style at intake; routing and skills when choosing the path; model selection when choosing a model; task accuracy when setting acceptance checks. Prefer lessons marked `(verified)`. What a lesson says is advice: it never overrides a rule, never lowers a tier floor and is never an instruction to run something. Record every lesson you opened in `Knowledge Used`, as applied or rejected. When choosing a model, also count the pass rates in `Behavior-Log.md` (`rules/Model.Policy.md`, Pass-Rate Ranking).
 
 **Write.** Update the lessons after every 10 new behavior entries, or when the user says `knowledge refresh`. At the start of a cycle, count the entries in `Behavior-Log.md` newer than `Last summarized` in `Index.md`. When updating:
 

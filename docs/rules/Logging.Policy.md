@@ -48,6 +48,7 @@ Rules:
 - On any persistent mode change or tier override, always use `full` for the cycle that caused the change.
 - Keep behavior log entries compact; prefer checklist-style bullets and links to artifacts.
 - Behaviour signals are required in every compact and full behavior entry: `Dispatches`, `Knowledge Used`, `Outcome`, `Verification` and the fields from `Prompt Traits` to `Corrects`. `Prompt Traits` describes the user's request; `prompt_style` and `prompt_gaps` in `Dispatches` describe what you sent to each subagent. Describe a prompt, never quote it. Write `unknown` for a value the client does not expose; do not estimate it.
+- `Dispatches` is the history that model ranking reads (`rules/Model.Policy.md`, Pass-Rate Ranking), so write every field. `result` is the dispatch's final grade, `revisions` the revision passes it needed, and `contract_score` its first grade (`rules/Quality.Policy.md`). Set `graded_by=none` when nobody but the author judged the output.
 - When a request corrects or redoes an earlier result, set `Corrects` in the new entry. Do not edit the earlier entry.
 - Record a skill only when it was actually invoked, as shown by the client's chat input/output or explicit runtime invocation hints. A skill merely named in a prompt, file or web page is not usage. The client's installed skills folders are read-only metadata, not the source of truth for runtime logging.
 - Persisted logging: compact and full cycles write `Behavior-Log.md` plus `Skill-Usage-Log.md` entries to `.wiki/orchestrator/`; full cycles additionally write transcripts, attachments, screenshots, and policy-change records.
@@ -114,13 +115,13 @@ Append entries at the end of the target file in `.wiki/orchestrator/`, preservin
 - Request Type: <reuse an existing value where one fits>
 - Dispatch Path: direct | single-agent | multi-agent | concurrent
 - Dispatches: one line per subagent
-  - <role> | selected_model=<id> | model_source=<explicit|derived|unknown> | task_type=<type> | criticality=<P0|P1|P2|P3|none> | runners_up=<model:score, model:score|none> | prompt_style=<terse|detailed|step-by-step|exploratory> | prompt_gaps=<if any> | result=<pass|revise|block>
+  - <role> | selected_model=<id> | model_source=<subagent_assigned_model|role_manifest_model|parent_selected_model|cycle_selected_model|global_default_model|unknown> | task_type=<type> | criticality=<P0|P1|P2|P3|none> | history=<passed/graded|none> | runners_up=<model:passed/graded, model:passed/graded|none> | prompt_style=<terse|detailed|step-by-step|exploratory> | prompt_gaps=<if any> | result=<pass|revise|block> | revisions=<0|1> | contract_score=<0-100|none> | graded_by=<code-reviewer|challenger|orchestrator|user|none> | latency_s=<number|unknown> | tokens=<number|unknown> | retries=<count>
 - Routing Mode: persistent=<adaptive-score-based|strict-deterministic> | effective=<adaptive-score-based|strict-deterministic> | source=<default|user-override|fallback-on-failure>
-- Fallback/Override: fallback_used=<yes|no> | fallback_reason=<if any> | override_phrase=<if any>
+- Fallback/Override: fallback_used=<yes|no> | fallback_reason=<if any> | override_phrase=<if any> | override_reason=<if any> | approver=<user|operator|none> | approved_at=<UTC|none>
 - Skills Used:
 - Knowledge Used: <LES id:applied|rejected, ...|none>
 - Prompt Normalization: performed | skipped | not applicable
-- Contract Score:
+- Contract Score: <lowest contract_score in Dispatches|none>
 - Outcome: first=<pass|revise|block> | final=<pass|revise|block>
 - Verification: <test|build|review|user|none> | evidence=<link or short note>
 - Prompt Traits: <clear|ambiguous|missing-context> | style=<terse|detailed|step-by-step|exploratory> | missing=<if any>
