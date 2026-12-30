@@ -1,7 +1,7 @@
 ---
 title: "Runtime budget controls"
 description: "Retry, parallelism and runtime limits that prevent runaway orchestration."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

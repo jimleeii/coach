@@ -1,7 +1,7 @@
 ---
 title: "Routing policy"
 description: "Dispatch path classification and skill selection."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

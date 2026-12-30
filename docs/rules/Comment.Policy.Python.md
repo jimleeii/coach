@@ -1,7 +1,7 @@
 ---
 title: "Python comment policy"
 description: "Commenting and docstring conventions for Python code that is produced or reviewed."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

@@ -1,7 +1,7 @@
 ---
 title: "Change history"
 description: "Drafting history and owner decisions."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---
@@ -16,7 +16,7 @@ This file keeps the drafting history of the two documents in this folder. Neithe
 
 - Corrections (2026-12-29, owner request): the workspace is no longer an automatic trusted root (rules/Trust.Boundary, FR-SEC-08, SAD section 8), and the PowerShell pattern checks the skill folder; rules/ no longer claims runtime enforcement; FR-DSP-05, C-5, A-18 and the SAD now apply the 3-cycle limit per progress item, which settles the note above; P0 release statements and the SAD component, STRIDE and ADR counts are fixed. No requirement added or removed.
 
-- Drafted (2026-12-29, owner request), not yet owner-confirmed: front matter with owner, status and version on every document, checked by check_package.py; NFR-PRV-01 to 04, NFR-OPS-01 and 02, FR-PER-23 and A-40 (140 requirements); SAD section 7.2.10, the client adapter descriptor, the role manifest, code review in the cycle states, and the task lifecycle corrections merged into sections 6 and 7. The owner is TBD.
+- Drafted (2026-12-29, owner request), not yet owner-confirmed: front matter with owner, status and version on every document, checked by check_package.py; NFR-PRV-01 to 04, NFR-OPS-01 and 02, FR-PER-23 and A-40 (140 requirements); SAD section 7.2.10, the client adapter descriptor, the role manifest, code review in the cycle states, and the task lifecycle corrections merged into sections 6 and 7. Owner and approver: jimleeii, the sole maintainer, so there is no independent review.
 
 Owner request: support all AI coding clients, allow new subagent roles, discover skills and match them to subagents.
 

@@ -1,7 +1,7 @@
 ---
 title: "Quality and acceptance policy"
 description: "Output contracts, scoring and the acceptance gate."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

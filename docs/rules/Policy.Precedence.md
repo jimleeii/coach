@@ -1,7 +1,7 @@
 ---
 title: "Policy precedence and conflict resolution"
 description: "Precedence order for conflicts between policy files and user instructions."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

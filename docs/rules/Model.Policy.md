@@ -1,7 +1,7 @@
 ---
 title: "Model selection policy"
 description: "Model discovery, pass-rate ranking and deterministic fallback."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

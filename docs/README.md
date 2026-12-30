@@ -1,7 +1,7 @@
 ---
 title: "Starter package"
 description: "Contents of the package and how to start from it."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

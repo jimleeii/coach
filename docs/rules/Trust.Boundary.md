@@ -1,7 +1,7 @@
 ---
 title: "Trust boundary policy"
 description: "Untrusted content, actions that need confirmation, and which scripts may run."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

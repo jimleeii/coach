@@ -1,7 +1,7 @@
 ---
 title: "Client loading"
 description: "How to make each client load the current policy."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

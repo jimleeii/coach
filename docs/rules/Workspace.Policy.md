@@ -1,7 +1,7 @@
 ---
 title: "Workspace policy"
 description: "Workspace initialization, runbook persistence and scaffold content."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

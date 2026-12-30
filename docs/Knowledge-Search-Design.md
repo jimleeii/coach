@@ -1,7 +1,7 @@
 ---
 title: "Knowledge search design"
 description: "Proposed design of the knowledge search script."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

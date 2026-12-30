@@ -1,7 +1,7 @@
 ---
 title: "Product and software requirements"
 description: "Requirements of the Orchestrator rebuild."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---
@@ -15,7 +15,7 @@ version: "2.0"
 | Date | 2026-12-29 |
 | Change history | CHANGELOG.md in this folder (drafting history, including the design defects PD-1 to PD-19 incorporated before v1.0) |
 | Author role | Product Manager |
-| Owner and approver | TBD; not yet approved |
+| Owner and approver | jimleeii (sole maintainer, no independent review); not yet approved |
 | Audience | Product owner; architect and engineers who will build the new system |
 | Background reference | Seven analysis files of an earlier implementation, cited by number (01 to 07). They are not part of this package: every cited item is summarised in Appendix A, so the citations are provenance only and are not needed to build |
 | Companion document | SAD-SDD.md in this folder (software architecture and design description), which cites the IDs defined here. Its section 0 "Getting started" is the entry point for building; README.md in this folder describes the package |

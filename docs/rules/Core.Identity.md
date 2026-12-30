@@ -1,7 +1,7 @@
 ---
 title: "Orchestrator core identity and settings"
 description: "Core orchestration identity, settings and high-level responsibilities."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

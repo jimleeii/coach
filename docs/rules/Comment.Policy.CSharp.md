@@ -1,7 +1,7 @@
 ---
 title: "C# comment policy"
 description: "Commenting and #region conventions for C# code that is produced or reviewed."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

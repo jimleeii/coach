@@ -1,7 +1,7 @@
 ---
 title: "Logging policy"
 description: "How Orchestrator behavior is recorded and used to improve it."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

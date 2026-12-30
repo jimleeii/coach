@@ -1,7 +1,7 @@
 ---
 title: "Placeholder validation policy"
 description: "Detection and handling of unresolved template tokens."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---

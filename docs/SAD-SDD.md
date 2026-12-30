@@ -1,7 +1,7 @@
 ---
 title: "Software architecture and design"
 description: "Architecture and design of the Orchestrator rebuild."
-owner: "TBD"
+owner: "jimleeii"
 status: "draft"
 version: "2.0"
 ---
@@ -15,7 +15,7 @@ version: "2.0"
 | Date | 2026-12-29 |
 | Change history | CHANGELOG.md in this folder (drafting history and the PRD defect log PD-1 to PD-19) |
 | Author role | Software Architect |
-| Owner and approver | TBD; not yet approved |
+| Owner and approver | jimleeii (sole maintainer, no independent review); not yet approved |
 | Requirements baseline | The companion PRD-SRS (draft v2.0, 140 requirements). Its IDs are used unchanged: FR-INT/DSP/CTR/MDL/PER/SKL/SEC/CLI/PKG-nn, NFR-SEC/REL/PRF/OBS/POR/MNT/PRV/OPS-nn, PG-n, PNG-n, C-n (constraints, written "PRD C-n" here), A-n (A-1 to A-39), A-Qn, A-OQ1, A-OQ2, RK-n, D-n (dependencies, written "PRD D-n"), S-n (stakeholders), Q1 to Q12, OQ-1 to OQ-13 (there is no OQ-8) |
 | Background reference | Seven analysis files of an earlier implementation, cited by number (01 to 07). They are not part of this package: every cited item is summarised in PRD-SRS Appendix A |
 
