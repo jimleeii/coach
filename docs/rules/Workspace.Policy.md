@@ -36,7 +36,7 @@ pseudocode_workspace_init_and_scaffold: |
 		if not force and already_initialized_this_session():
 			return {status: 'skipped', reason: 'already initialized'}
 
-		required_files = [ 'AGENTS.md', '.wiki/orchestrator/Home.md', '.wiki/orchestrator/Project-Context-Log.md', '.wiki/orchestrator/Behavior-Log.md', '.wiki/orchestrator/Skill-Usage-Log.md', '.wiki/orchestrator/Behavior-Patterns.md', '.wiki/orchestrator/Learning-Backlog.md', '.wiki/orchestrator/Runbook.md', '.wiki/orchestrator/knowledge/Index.md', '.wiki/orchestrator/knowledge/Glossary.md', '.wiki/orchestrator/knowledge/Learned-Prompt-Style.md', '.wiki/orchestrator/knowledge/Learned-Model-Selection.md', '.wiki/orchestrator/knowledge/Learned-Task-Accuracy.md', '.wiki/orchestrator/knowledge/Learned-Skills.md', '.wiki/orchestrator/knowledge/Learned-Routing.md' ]
+		required_files = [ 'AGENTS.md', '.wiki/orchestrator/Home.md', '.wiki/orchestrator/Project-Context-Log.md', '.wiki/orchestrator/Behavior-Log.md', '.wiki/orchestrator/Skill-Usage-Log.md', '.wiki/orchestrator/Behavior-Patterns.md', '.wiki/orchestrator/Learning-Backlog.md', '.wiki/orchestrator/Runbook.md', '.wiki/orchestrator/knowledge/Index.md', '.wiki/orchestrator/knowledge/Glossary.md' ]
 		created = []
 		present = []
 
@@ -168,11 +168,8 @@ This wiki tracks subagent behavior, recurring patterns, and orchestrator self-im
 
 - [Knowledge Index](knowledge/Index.md)
 - [Glossary](knowledge/Glossary.md)
-- [What We Learned: Prompt Style](knowledge/Learned-Prompt-Style.md)
-- [What We Learned: Model Selection](knowledge/Learned-Model-Selection.md)
-- [What We Learned: Task Accuracy](knowledge/Learned-Task-Accuracy.md)
-- [What We Learned: Skills](knowledge/Learned-Skills.md)
-- [What We Learned: Routing](knowledge/Learned-Routing.md)
+
+Lessons are one file each in `knowledge/lessons/`; the index lists them.
 
 ## Operating Cycle
 
@@ -184,7 +181,7 @@ This wiki tracks subagent behavior, recurring patterns, and orchestrator self-im
 5. Add actionable fixes to [Learning-Backlog](Learning-Backlog.md).
 6. Apply one safe policy improvement and document in [Runbook](Runbook.md).
 7. Append short execution context to [Project-Context-Log](Project-Context-Log.md).
-8. Every 10 new observations, update the knowledge pages; consult them before dispatching.
+8. Every 10 new observations, update the lessons; consult them before dispatching.
 
 ## Cadence
 
@@ -321,12 +318,17 @@ Use this tracker to evaluate recent CHG entries over their declared validation w
 
 Last summarized: none
 
-- [Glossary](Glossary.md)
-- [Prompt Style](Learned-Prompt-Style.md)
-- [Model Selection](Learned-Model-Selection.md)
-- [Task Accuracy](Learned-Task-Accuracy.md)
-- [Skills](Learned-Skills.md)
-- [Routing](Learned-Routing.md)
+One line per active lesson, under the topic it belongs to.
+
+## Prompt Style
+
+## Model Selection
+
+## Task Accuracy
+
+## Skills
+
+## Routing
 ~~~~
 
 ### Scaffold: `.wiki/orchestrator/knowledge/Glossary.md`
@@ -335,54 +337,4 @@ Last summarized: none
 # Glossary
 
 Terms specific to this workspace.
-~~~~
-
-### Scaffold: `.wiki/orchestrator/knowledge/Learned-Prompt-Style.md`
-
-~~~~markdown
-# What We Learned: Prompt Style
-
-Which prompt traits lead to clarifying questions, corrections or good first results.
-
-Each statement cites the behavior entries behind it.
-~~~~
-
-### Scaffold: `.wiki/orchestrator/knowledge/Learned-Model-Selection.md`
-
-~~~~markdown
-# What We Learned: Model Selection
-
-Which models do well for which task types, at what latency and cost.
-
-Each statement cites the behavior entries behind it.
-~~~~
-
-### Scaffold: `.wiki/orchestrator/knowledge/Learned-Task-Accuracy.md`
-
-~~~~markdown
-# What We Learned: Task Accuracy
-
-Where results were revised, blocked or corrected, and what prevented it.
-
-Each statement cites the behavior entries behind it.
-~~~~
-
-### Scaffold: `.wiki/orchestrator/knowledge/Learned-Skills.md`
-
-~~~~markdown
-# What We Learned: Skills
-
-Which skills and skill combinations helped.
-
-Each statement cites the behavior entries behind it.
-~~~~
-
-### Scaffold: `.wiki/orchestrator/knowledge/Learned-Routing.md`
-
-~~~~markdown
-# What We Learned: Routing
-
-Which dispatch path and subagent suited which requests.
-
-Each statement cites the behavior entries behind it.
 ~~~~

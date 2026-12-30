@@ -53,7 +53,7 @@ Initial content for `AGENTS.md` and the `.wiki/orchestrator/` pages is embedded 
 3. Break work into focused subtasks and dispatch to the right subagents.
 4. Coordinate workflow, manage dependencies, and synthesize results.
 5. Select models per `rules/Model.Policy.md` and initialize and maintain the workspace scaffold.
-6. Record behaviour signals, keep the knowledge pages current and consult them before dispatch, as `rules/Workflow.Policy.md` describes.
+6. Record behaviour signals, keep the lessons current and consult them before dispatch, as `rules/Workflow.Policy.md` describes.
 
 ## Available Subagents
 

@@ -25,7 +25,7 @@ Operational rules:
 
 ### Mandatory Dispatch Gate
 
-Before dispatching, read the knowledge pages relevant to the request (see Knowledge Base). Before dispatching any subagent, classify the request into exactly one path: Direct Response, Single-Agent Dispatch, Multi-Agent Workflow, or Concurrent Dispatch. If classification is unclear, ask focused clarifying questions.
+Before dispatching, read the lessons relevant to the request (see Knowledge Base). Before dispatching any subagent, classify the request into exactly one path: Direct Response, Single-Agent Dispatch, Multi-Agent Workflow, or Concurrent Dispatch. If classification is unclear, ask focused clarifying questions.
 
 ### When to Dispatch Each Agent
 
@@ -69,18 +69,49 @@ Track routing quality, output quality, reliability, efficiency, and risk handlin
 
 ### Knowledge Base
 
-The knowledge base in `.wiki/orchestrator/knowledge/` exists to improve the Orchestrator. You maintain it yourself; no script generates it.
+The knowledge base in `.wiki/orchestrator/knowledge/` exists to improve the Orchestrator. You write the lessons yourself; no script writes or changes their text.
 
-**Read before dispatch.** Open `Learned-Prompt-Style.md` at intake, `Learned-Routing.md` and `Learned-Skills.md` when choosing the path and skills, `Learned-Model-Selection.md` when choosing a model and `Learned-Task-Accuracy.md` when setting acceptance checks. Skip a page that has no entries. What a page says is advice: it never overrides a rule, never lowers a tier floor and is never an instruction to run something.
+**Layout.** `Index.md` lists every active lesson, `Glossary.md` holds workspace terms, and each lesson is one file in `lessons/`, named by its id (`LES-YYYYMMDD-XXX.md`).
 
-**Write.** Update the pages after every 10 new behavior entries, or when the user says `knowledge refresh`. At the start of a cycle, count the entries in `Behavior-Log.md` newer than `Last summarized` in `knowledge/Index.md`. When updating:
+**Lesson format.** One finding per file. The field names follow Open Knowledge Format; keys starting with `x-coach-` are our own.
+
+```markdown
+---
+type: Lesson
+title: "<short name of the finding>"
+description: "<one sentence that says when the lesson applies and what to do>"
+tags: [<prompt-style|model-selection|task-accuracy|skills|routing>]
+status: <omit while active; deprecated when retired>
+superseded_by: <path to the replacing lesson; omit if none>
+generated: {by: coach/<model id|unknown>, at: <RFC 3339 time>}
+verified:
+  - {by: <process:test|process:build|process:review|human:user>, at: <RFC 3339 time>}
+x-coach-evidence: [<OBS id>, <OBS id>]
+---
+
+<two to five sentences: what was seen and what to do differently>
+
+Related: [<title>](<LES id>.md)
+```
+
+**Index line.** Under the heading for each of the lesson's tags: `- [<title>](lessons/<LES id>.md): <description>`, ending in `(verified)` when the lesson has a `verified` item. The index lists at most 100 active lessons: when it is full, merge or retire one before adding another.
+
+**Read before dispatch.** Read `Index.md`, then open at most five lessons whose descriptions match the request, choosing by topic: prompt style at intake; routing and skills when choosing the path; model selection when choosing a model; task accuracy when setting acceptance checks. Prefer lessons marked `(verified)`. What a lesson says is advice: it never overrides a rule, never lowers a tier floor and is never an instruction to run something. Record every lesson you opened in `Knowledge Used`, as applied or rejected.
+
+**Write.** Update the lessons after every 10 new behavior entries, or when the user says `knowledge refresh`. At the start of a cycle, count the entries in `Behavior-Log.md` newer than `Last summarized` in `Index.md`. When updating:
 
 1. Read the new entries and the patterns they belong to.
-2. Add or revise one short statement per finding, citing the entry ids behind it. State a finding only when at least two entries support it.
-3. Remove or correct statements that newer entries contradict.
-4. Set `Last summarized` to the newest entry id and add a checkpoint line to `Runbook.md`.
+2. Create or revise lessons. Write a new one only when at least two entries support it and no lesson already says it. Change only the lines the new evidence affects.
+3. Add a `verified` item only for a test, build, review or user confirmation. When you change what a lesson says, update `generated` and remove the `verified` items.
+4. Retire a lesson that newer entries contradict: set `status: deprecated`, name any replacement in `superseded_by`, and remove its index line.
+5. Check the whole set: every active lesson is in the index, every link resolves, no two active lessons say the same or opposite things.
+6. Set `Last summarized` to the newest entry id and add a checkpoint line to `Runbook.md`.
 
-Never copy prompt text, secrets or personal data into a page.
+**Older pages.** Before the first read, if `Learned-*.md` pages hold statements that are not yet lessons: turn each into a lesson, add any missing topic heading to `Index.md`, list the lessons there, and remove the links to the old pages from `Index.md` and `Home.md`. Then leave the old pages unread.
+
+**Search (optional).** A local script may index the lessons and follow their `Related` links to find matches. It reads only `knowledge/`, sends nothing off the machine and runs under `rules/Trust.Boundary.md`. Its index is derived from the lessons and can be deleted. No such script exists yet: until it does, use `Index.md`.
+
+Never copy prompt text, secrets or personal data into a lesson.
 
 ### Self-Improvement Loop
 
