@@ -39,8 +39,7 @@ At session start and before any rules-enforcement or wiki-scaffold action, read 
 | `rules/Workspace.Policy.md` | Workspace initialization and scaffold content |
 | `rules/Comment.Policy.CSharp.md` | C# commenting and `#region` standards; enforced by Senior Developer during implementation and by Code Reviewer during audit |
 | `rules/Comment.Policy.Python.md` | Python commenting and docstring standards; enforced by Senior Developer during implementation and by Code Reviewer during audit |
-| `rules/Markdown.Policy.md` | Markdown writing profile and alignment checklist applied to all Orchestrator-generated markdown |
-| `rules/Markdown.Rule.md` | Authoritative markdownlint rule definitions that back the alignment checklist |
+| `rules/Markdown.Policy.md` | Markdown rules applied to all Orchestrator-generated markdown |
 
 #### Scaffold Content (Workspace Initialization)
 

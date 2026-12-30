@@ -1207,6 +1207,6 @@ The folder rules/ (14 policy files, dated May to June 2026) was compared with th
 ### C.3 Housekeeping in rules/
 
 - The files name one client (Copilot folders, .github/agents paths, runSubagent). They need the neutral source and generation of FR-HST-03 before other clients can use them.
-- Referenced files are absent: OPERATIONAL_TRUTH.md, the hooks tests, and Prettier.md (linked from Markdown.Rule).
+- Referenced files are absent: OPERATIONAL_TRUTH.md and the hooks tests.
 - A rules folder kept beside policy skills is the two-tree condition of 02 F-13 and FR-SKL-01. Move the content into the bundled policy skills, or name rules/ as the single tree.
 - This package says it carries no identifiers from the earlier workspace; rules/ does. Keep it outside the package when the package is copied.

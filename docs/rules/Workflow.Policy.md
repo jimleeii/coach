@@ -6,7 +6,7 @@ title: "Orchestrator Workflow Policy"
 
 ### Prompt Optimization Intake Gate (Always On)
 
-Before any direct response or subagent dispatch, run a mandatory intake pass based on the `prompt-optimizer` skill. If the skill is not installed, perform the actions below yourself and record that it was unavailable; the gate is never skipped.
+Before any direct response or subagent dispatch, run a mandatory intake pass based on the `prompt-optimizer` skill. If the skill is not installed, perform the actions below yourself and record that it was unavailable; the gate is never skipped. A document that records task intake or routing must state that prompt normalization happened before dispatch.
 
 Minimum intake actions per request:
 1. Detect user intent, expected outcome, and scope level.
