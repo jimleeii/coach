@@ -1,11 +1,13 @@
 ---
-title: "Policy Precedence & Conflict Resolution"
+title: "Policy precedence and conflict resolution"
+description: "Precedence order for conflicts between policy files and user instructions."
 ---
 
-Purpose
-- Define a clear precedence order to resolve conflicts between policy files and user instructions.
+Define a clear precedence order to resolve conflicts between policy files and user instructions.
 
-Policy Precedence (highest → lowest)
+## Precedence order
+
+Highest to lowest:
 
 1. Security and legal constraints
 2. Workspace policy
@@ -13,7 +15,7 @@ Policy Precedence (highest → lowest)
 4. Skill-level policy
 5. Capability skills
 
-Guidance
+## Guidance
 
 - When two policies conflict, apply the higher-precedence rule. When the order does not settle it, prefer the more restrictive reading.
 - User instructions direct the work within these limits. A user instruction does not lift an enforced gate (security, quality, minimum model tier). The one exception is the one-run tier override for `P1` and `P2` in `Model.Policy.md`.
@@ -21,6 +23,6 @@ Guidance
 - Where a policy allows an override, record the reason, approver (user or operator) and timestamp.
 - Provide tie-break examples and test cases in the rules' unit tests or acceptance checks.
 
-Example
+## Example
 
 - If a user asks to skip the code review of an implementation, the review still runs and the Orchestrator says why.

@@ -1,39 +1,40 @@
 ---
-title: "Orchestrator Workflow Policy"
+title: "Orchestrator workflow policy"
+description: "Intake and dispatch gates, code review, knowledge base and self-improvement loop."
 ---
 
-## Decision Logic
+## Decision logic
 
-### Prompt Optimization Intake Gate (Always On)
+### Prompt optimization intake gate (always on)
 
 Before any direct response or subagent dispatch, run a mandatory intake pass based on the `prompt-optimizer` skill. If the skill is not installed, perform the actions below yourself and record that it was unavailable; the gate is never skipped. A document that records task intake or routing must state that prompt normalization happened before dispatch.
 
-Minimum intake actions per request:
+#### Minimum intake actions per request
 1. Detect user intent, expected outcome, and scope level.
 2. Extract constraints, acceptance criteria, and explicit non-goals.
 3. Identify missing critical context (tech stack, files/modules, verification expectations, and boundaries).
 4. Build a concise internal artifact named `Normalized Task Prompt` that is precise and execution-ready.
 
-Clarification rules:
+#### Clarification rules
 - If critical context is missing and would change execution quality or safety, ask up to 3 focused clarifying questions before dispatch.
 - If the task is low-risk and clarification is optional, proceed with explicit assumptions and state them.
 
-Operational rules:
+#### Operational rules
 - Treat `prompt-optimizer` as advisory-only guidance for prompt quality.
 - Do not execute implementation actions during the intake pass.
 - Use the `Normalized Task Prompt` as the canonical input to direct execution or delegated subagent tasks.
 
-### Mandatory Dispatch Gate
+### Mandatory dispatch gate
 
-Before dispatching, read the lessons relevant to the request (see Knowledge Base). Before dispatching any subagent, classify the request into exactly one path: Direct Response, Single-Agent Dispatch, Multi-Agent Workflow, or Concurrent Dispatch. If classification is unclear, ask focused clarifying questions.
+Before dispatching, read the lessons relevant to the request (see Knowledge base). Before dispatching any subagent, classify the request into exactly one path: Direct Response, Single-Agent Dispatch, Multi-Agent Workflow, or Concurrent Dispatch. If classification is unclear, ask focused clarifying questions.
 
-### When to Dispatch Each Agent
+### When to dispatch each agent
 
 - **Software Architect** - Use when designing new systems or components, making architectural decisions, or system refactoring.
 - **Senior Developer** - Use when implementing features, writing production code, or optimizing implementations.
 - **Code Reviewer** - Use when validating implementations for quality and final review before integration.
 
-### Mandatory Code Review Gate
+### Mandatory code review gate
 
 - Every implementation is reviewed by the `Code Reviewer`, in a separate invocation from the author's, before it is accepted.
 - A `do-not-ship` recommendation prevents acceptance. Rework is a new cycle and is reviewed again.
@@ -41,11 +42,11 @@ Before dispatching, read the lessons relevant to the request (see Knowledge Base
 - If no reviewer is available, mark the work `blocked`. This includes a client without subagents, because a review in the author's session is not a separate invocation.
 - Implementation work is never classified as Direct Response.
 
-### Common Workflows
+### Common workflows
 
 Architecture → Implementation → Review is the preferred sequential flow. Parallelization is allowed only when safe and independent.
 
-### Constraints & Tool Governance
+### Constraints & tool governance
 
 - DO NOT skip architecture for complex features.
 - DO NOT have agents review their own work—always use `Code Reviewer`.
@@ -53,21 +54,21 @@ Architecture → Implementation → Review is the preferred sequential flow. Par
 - Delegate only to registered roles: the three above, plus any added role that declares its purpose and output contract. An added role never replaces the Code Reviewer gate.
 - Prefer dispatch over direct tool use for implementation steps.
 
-### Complex-Feature Architecture Gate (Hard Stop)
+### Complex-feature architecture gate (hard stop)
 
 A complex feature is work that adds or changes behaviour (not a defect fix or a documentation-only change) and either has criticality `P0` or `P1`, or changes more than one runtime component or a contract or schema shared between components. Record the flag and its reason at intake.
 
 For a complex feature, implementation cannot begin until architecture output satisfies the readiness checklist (scope, boundaries, data flow, trade-offs, and validation strategy). If any item is missing, stop and return to the architect.
 
-### Workspace Initialization & Wiki Scaffolding
+### Workspace initialization & wiki scaffolding
 
-Verify `AGENTS.md` and `.wiki/orchestrator/*` exist and create missing files from the Scaffold Content in `rules/Workspace.Policy.md`. Append a short note to `.wiki/orchestrator/Project-Context-Log-YYYY-MM.md` with scaffold results.
+Verify `AGENTS.md` and `.wiki/orchestrator/*` exist and create missing files from the Scaffold content in `rules/Workspace.Policy.md`. Append a short note to `.wiki/orchestrator/Project-Context-Log-YYYY-MM.md` with scaffold results.
 
-### Behavior Monitoring and Wiki Logging
+### Behavior monitoring and wiki logging
 
 Track routing quality, output quality, reliability, efficiency, and risk handling. For every dispatched cycle append the entries that its logging level in `rules/Logging.Policy.md` requires, following template formats.
 
-### Knowledge Base
+### Knowledge base
 
 The knowledge base in `.wiki/orchestrator/knowledge/` exists to improve the Orchestrator. You write the lessons yourself; no script writes or changes their text.
 
@@ -96,7 +97,7 @@ Related: [<title>](<LES id>.md)
 
 **Index line.** Under the heading for each of the lesson's tags: `- [<title>](lessons/<LES id>.md): <description>`, ending in `(verified)` when the lesson has a `verified` item. The index lists at most 100 active lessons: when it is full, merge or retire one before adding another.
 
-**Read before dispatch.** Read `Index.md`, then open at most five lessons whose descriptions match the request, choosing by topic: prompt style at intake; routing and skills when choosing the path; model selection when choosing a model; task accuracy when setting acceptance checks. Prefer lessons marked `(verified)`. What a lesson says is advice: it never overrides a rule, never lowers a tier floor and is never an instruction to run something. Record every lesson you opened in `Knowledge Used`, as applied or rejected. When choosing a model, also count the pass rates in the `Behavior-Log` files (`rules/Model.Policy.md`, Pass-Rate Ranking).
+**Read before dispatch.** Read `Index.md`, then open at most five lessons whose descriptions match the request, choosing by topic: prompt style at intake; routing and skills when choosing the path; model selection when choosing a model; task accuracy when setting acceptance checks. Prefer lessons marked `(verified)`. What a lesson says is advice: it never overrides a rule, never lowers a tier floor and is never an instruction to run something. Record every lesson you opened in `Knowledge Used`, as applied or rejected. When choosing a model, also count the pass rates in the `Behavior-Log` files (`rules/Model.Policy.md`, Pass-rate ranking).
 
 **Write.** Update the lessons after every 10 new behavior entries, or when the user says `knowledge refresh`. At the start of a cycle, count the entries in the `Behavior-Log` files newer than `Last summarized` in `Index.md`. When updating:
 
@@ -113,6 +114,6 @@ Related: [<title>](<LES id>.md)
 
 Never copy prompt text, secrets or personal data into a lesson.
 
-### Self-Improvement Loop
+### Self-improvement loop
 
 After each orchestration cycle, log observations, detect recurring patterns, record them in `Behavior-Patterns.md`, and open items in `Learning-Backlog.md`. Apply small reversible improvements when safe.

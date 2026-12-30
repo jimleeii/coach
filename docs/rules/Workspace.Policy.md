@@ -1,17 +1,20 @@
-## Workspace Policy
+---
+title: "Workspace policy"
+description: "Workspace initialization, runbook persistence and scaffold content."
+---
 
-Purpose: Document workspace initialization, runbook persistence, and scaffold behavior.
+Document workspace initialization, runbook persistence, and scaffold behavior.
 
-Key points:
+## Key points
 
 - `.wiki/orchestrator/Runbook.md` is the canonical store for persisted mode and checkpoint entries.
-- Workspace scaffold steps: verify `AGENTS.md`, create `.wiki/orchestrator/` files from [Scaffold Content](#scaffold-content) when missing, and append a short scaffold summary to the current month's `Project-Context-Log` file.
+- Workspace scaffold steps: verify `AGENTS.md`, create `.wiki/orchestrator/` files from [Scaffold content](#scaffold-content) when missing, and append a short scaffold summary to the current month's `Project-Context-Log` file.
 - Do not overwrite an existing target file.
 - Some clients skip `AGENTS.md` when their own instruction file exists (Claude Code does when it finds a `CLAUDE.md`). If a `CLAUDE.md` exists in the workspace, its `.claude/` folder or a parent folder and does not include `@AGENTS.md`, suggest adding that line. Do not edit the file without the user's approval, and do not create one.
 
-Skill discovery guidance
+## Skill discovery guidance
 
- At session start, query the current client's installed skills folders read-only as a source for skill usage logging and metadata validation. Do not treat it as repo/workspace content. Fall back to a minimal canonical list if discovery is unavailable.
+At session start, query the current client's installed skills folders read-only as a source for skill usage logging and metadata validation. Do not treat it as repo/workspace content. Fall back to a minimal canonical list if discovery is unavailable.
 
 Minimal canonical defaults (examples — keep small):
 
@@ -20,47 +23,49 @@ Minimal canonical defaults (examples — keep small):
 - `requesting-code-review`
 - `writing-plans`
 
-
-Initialization guardrails:
+## Initialization guardrails
 
 - Perform scaffold checks only on `workspace init` or first orchestration cycle.
 - When creating files from scaffold content, copy it verbatim and log the creation event.
 
-Change process: Workspace policy edits should be coordinated with runbook checkpoint entries.
+## Change process
 
-```yaml
-pseudocode_workspace_init_and_scaffold: |
-	# Pseudocode: Workspace initialization and scaffold procedure
+Workspace policy edits should be coordinated with runbook checkpoint entries.
 
-	function workspace_init(force=false):
-		if not force and already_initialized_this_session():
-			return {status: 'skipped', reason: 'already initialized'}
+## Pseudocode
 
-		required_files = [ 'AGENTS.md', '.wiki/orchestrator/Home.md', '.wiki/orchestrator/Project-Context-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Behavior-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Skill-Usage-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Behavior-Patterns.md', '.wiki/orchestrator/Learning-Backlog.md', '.wiki/orchestrator/Runbook.md', '.wiki/orchestrator/knowledge/Index.md', '.wiki/orchestrator/knowledge/Glossary.md' ]
-		created = []
-		present = []
+```text
+# Pseudocode: Workspace initialization and scaffold procedure
 
-		for path in required_files:
-			if file_exists(path):
-				present.append(path)
-			else:
-				content = scaffold_content_for(path)  # a monthly file uses its YYYY-MM scaffold
-				if content:
-					write_file(path, content)
-					created.append(path)
-				else:
-					log_blocker('missing_scaffold_content', path)
-					return {status: 'blocked', missing_scaffold_content: path}
+function workspace_init(force=false):
+    if not force and already_initialized_this_session():
+        return {status: 'skipped', reason: 'already initialized'}
 
-		# Append scaffold summary to this month's Project-Context-Log
-		append_project_context_log({created: created, present: present, ts_utc: now_utc()})
+    required_files = [ 'AGENTS.md', '.wiki/orchestrator/Home.md', '.wiki/orchestrator/Project-Context-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Behavior-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Skill-Usage-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Behavior-Patterns.md', '.wiki/orchestrator/Learning-Backlog.md', '.wiki/orchestrator/Runbook.md', '.wiki/orchestrator/knowledge/Index.md', '.wiki/orchestrator/knowledge/Glossary.md' ]
+    created = []
+    present = []
 
-		return {status: 'done', created: created, present: present}
+    for path in required_files:
+        if file_exists(path):
+            present.append(path)
+        else:
+            content = scaffold_content_for(path)  # a monthly file uses its YYYY-MM scaffold
+            if content:
+                write_file(path, content)
+                created.append(path)
+            else:
+                log_blocker('missing_scaffold_content', path)
+                return {status: 'blocked', missing_scaffold_content: path}
 
-	# Usage: run workspace_init on session start or when 'workspace init' trigger received.
+    # Append scaffold summary to this month's Project-Context-Log
+    append_project_context_log({created: created, present: present, ts_utc: now_utc()})
+
+    return {status: 'done', created: created, present: present}
+
+# Usage: run workspace_init on session start or when 'workspace init' trigger received.
 ```
 
-## Scaffold Content
+## Scaffold content
 
 The blocks below are the initial content of the scaffold files. They are not policy for the current session. When a target file is missing, write the content between its `~~~~` fences, without the fences. Never overwrite an existing target.
 
@@ -214,7 +219,7 @@ Short, descriptive project memory across orchestration runs.
 
 ## Entry Template
 
-The project context entry template is under Entry Formats in `rules/Logging.Policy.md`.
+The project context entry template is under Entry formats in `rules/Logging.Policy.md`.
 Use that format to append concise project checkpoints to this file.
 
 Rules:
@@ -234,7 +239,7 @@ Use this page for chronological observations of subagent behavior.
 
 ## Entry Template
 
-The entry template is under Entry Formats in `rules/Logging.Policy.md`.
+The entry template is under Entry formats in `rules/Logging.Policy.md`.
 Use that format to append structured behavior observations to this file.
 
 ---
@@ -249,7 +254,7 @@ Track which skills were used per orchestration cycle and what should be reused l
 
 ## Entry Template
 
-The skill-usage entry template is under Entry Formats in `rules/Logging.Policy.md`.
+The skill-usage entry template is under Entry formats in `rules/Logging.Policy.md`.
 Use that format to append structured skill-usage entries to this file.
 
 ---
@@ -264,7 +269,7 @@ Recurring behavior signatures and what they indicate.
 
 ## Pattern Template
 
-The pattern entry template is under Entry Formats in `rules/Logging.Policy.md`.
+The pattern entry template is under Entry formats in `rules/Logging.Policy.md`.
 Use that format to append structured behavior patterns to this file.
 
 ---
@@ -279,7 +284,7 @@ Actionable improvements derived from behavior patterns.
 
 ## Item Template
 
-The learning backlog item template is under Entry Formats in `rules/Logging.Policy.md`.
+The learning backlog item template is under Entry formats in `rules/Logging.Policy.md`.
 Use that format to append actionable improvements to this file.
 
 ---
@@ -296,7 +301,7 @@ This file is the canonical store for persisted mode and checkpoint entries.
 
 ## Change Record Template
 
-The change-record template is under Entry Formats in `rules/Logging.Policy.md`.
+The change-record template is under Entry formats in `rules/Logging.Policy.md`.
 Use that format to append structured change records to this file.
 
 ---

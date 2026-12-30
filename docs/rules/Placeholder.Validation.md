@@ -1,6 +1,7 @@
-# Placeholder Validation Policy
-
-## Purpose
+---
+title: "Placeholder validation policy"
+description: "Detection and handling of unresolved template tokens."
+---
 
 Define the policy for detecting and handling unresolved template tokens (placeholders) in append-capable logging and prompt-rendering commands.
 
@@ -12,9 +13,9 @@ This policy applies to:
 - Any user-supplied text that is appended to wiki logs
 - Prompt template rendering for structured evidence sections
 
-## Token Patterns
+## Token patterns
 
-### Valid Tokens (Must Be Resolved)
+### Valid tokens (must be resolved)
 
 Templates use the following token formats, which **must** be resolved before appending:
 
@@ -23,9 +24,9 @@ Templates use the following token formats, which **must** be resolved before app
 3. **Placeholders**: `[PLACEHOLDER]`, `<PLACEHOLDER>`, `{{TODO}}`, `[FIXME]`
 4. **Cycle metadata**: `{{CYCLE_ID}}`, `{{TIMESTAMP}}`, `{{TIMESTAMP_ISO}}`
 
-### Examples of Unresolved Tokens
+### Examples of unresolved tokens
 
-```json
+```text
 "submitted_request": "{{CYCLE_ID}}",  # Unresolved template var
 "timestamp": "${TIMESTAMP}",           # Unresolved env var
 "context": "[FILL_ME_IN]",             # Unresolved placeholder
@@ -33,7 +34,7 @@ Templates use the following token formats, which **must** be resolved before app
 "metadata": "{UNKNOWN_VAR}",           # Unresolved variable
 ```
 
-## Policy Decision: Universal Validation (Strict)
+## Policy decision: universal validation (strict)
 
 **Adopted Strategy**: Universal unresolved-token checks for all append-capable commands.
 
@@ -44,13 +45,13 @@ When user-supplied content is about to be appended to wiki logs via `log_prompt.
 3. **Return** error with list of unresolved tokens and context
 4. **Allow** explicit override via `--allow-placeholders` flag (logs warning)
 
-## Validation Logic
+## Validation logic
 
-### Placeholder Detection Patterns
+### Placeholder detection patterns
 
 Names are upper case, so lower-case text such as `{id}`, `<br>` or a Markdown link is not a token. `$`, `{}` and `{{}}` tokens match any upper-case name. `[]` and `<>` tokens match only common placeholder names, so log tags such as `[INFO]` pass.
 
-### Implementation Pattern
+### Implementation pattern
 
 ```python
 import os
@@ -99,9 +100,9 @@ def check_unresolved_tokens(content: str, allow_placeholders: bool = False) -> T
     return mode != "strict", found
 ```
 
-## Integration Points
+## Integration points
 
-### 1. `scripts/log_prompt.py` (Append Commands)
+### `scripts/log_prompt.py` (Append commands)
 
 Before rendering and appending, validate all fields:
 
@@ -118,7 +119,7 @@ def _validate_fields(fields: Dict[str, str], allow_placeholders: bool = False) -
     return all_valid, all_unresolved
 ```
 
-### 2. `hooks/log_hooks.py` (Cycle Logging)
+### `hooks/log_hooks.py` (Cycle logging)
 
 During `log_cycle()`, validate structured metadata:
 
@@ -151,7 +152,7 @@ def log_cycle(..., allow_placeholders: bool = False):
 - In `permissive` mode, unresolved metadata tokens are allowed without a warning.
 - When `allow_placeholders=True`, `log_cycle()` also forwards `--allow-placeholders` to `scripts/log_prompt.py` so hook-layer and append-layer behavior stay aligned.
 
-### 3. Template Rendering
+### Template rendering
 
 When rendering structured evidence or cycle metadata, auto-populate known tokens:
 
@@ -174,7 +175,7 @@ def render_template(template_str: str, context: Dict[str, Any]) -> str:
     return rendered
 ```
 
-## Override Mechanism
+## Override mechanism
 
 For legitimate cases where placeholders are intentional or will be resolved later:
 
@@ -192,14 +193,14 @@ When `--allow-placeholders` is used:
 
 ## Configuration
 
-### Environment Variables
+### Environment variables
 
 - `ORCHESTRATOR_PLACEHOLDER_MODE`:
   - `"strict"` (default): Reject unresolved tokens
   - `"warn"`: Log warnings but append anyway
   - `"permissive"`: Silently append (not recommended)
 
-### Default Command-Line Behavior
+### Default command-line behavior
 
 - `log_prompt.py` uses `strict` mode by default
 - `--allow-placeholders` flag switches to `warn` mode
@@ -224,9 +225,9 @@ See `hooks/test_placeholder_validation.py` for comprehensive test coverage.
 
 ## Examples
 
-### ✓ Valid Content
+### Valid content
 
-```json
+```text
 {
   "cycle_id": "CYC-20260613-150000-ABCD",
   "timestamp": "2026-06-13T15:00:00Z",
@@ -235,9 +236,9 @@ See `hooks/test_placeholder_validation.py` for comprehensive test coverage.
 }
 ```
 
-### ✗ Invalid Content (Rejected in Strict Mode)
+### Invalid content (rejected in strict mode)
 
-```json
+```text
 {
   "cycle_id": "{{CYCLE_ID}}",  # ERROR: Unresolved token
   "timestamp": "${TIMESTAMP}",  # ERROR: Unresolved token
@@ -245,7 +246,7 @@ See `hooks/test_placeholder_validation.py` for comprehensive test coverage.
 }
 ```
 
-## Backwards Compatibility
+## Backwards compatibility
 
 - Existing logs that were appended before this policy was implemented are not retroactively validated
 - New appends going forward will be validated
@@ -254,7 +255,7 @@ See `hooks/test_placeholder_validation.py` for comprehensive test coverage.
   - Pre-render tokens before calling `log_prompt.py`, OR
   - Use `--allow-placeholders` flag and update calling code
 
-## Related Policies
+## Related policies
 
 - `Trust.Boundary.md` — Script execution trust boundaries
 - `Logging.Policy.md` — Logging level semantics

@@ -1,28 +1,27 @@
-## Model Selection Policy
+---
+title: "Model selection policy"
+description: "Model discovery, pass-rate ranking and deterministic fallback."
+---
 
-Purpose: Encapsulate model discovery, pass-rate ranking, and deterministic fallback behavior.
+Encapsulate model discovery, pass-rate ranking, and deterministic fallback behavior.
 
-Enforcement labels:
+## Enforcement labels
 
 - **Runtime-enforced**: model precedence and the minimum tier.
 - **Model guidance**: everything else in this file, including pass-rate ranking. No runtime computes pass rates; you count them from the behavior log.
 
-Essentials:
+## Essentials
 
 - Adaptive mode (`adaptive-score-based`) is the default. Its score is the pass rate per model and task type.
 - Minimum-tier enforcement (P0..P3) and escalation rules are defined here.
 
-### Missing History
+## Missing history
 
 - Model catalog unavailable or stale, or discovery fails: use `strict-deterministic` for that cycle.
-- No behavior log, an unreadable log, or no model with enough graded dispatches: stay adaptive and use the priority order (see Pass-Rate Ranking).
+- No behavior log, an unreadable log, or no model with enough graded dispatches: stay adaptive and use the priority order (see Pass-rate ranking).
 - Latency, tokens or cost unknown: log `unknown`. They do not affect selection.
 
-Change process: Major changes to ranking or criticality require a runbook checkpoint and two acceptance tests demonstrating no regressions.
-
-## Full Model Selection Policy (migrated)
-
-### Operating Modes
+## Operating modes
 
 - Default mode: `adaptive-score-based`
 - Alternative mode: `strict-deterministic`
@@ -31,7 +30,7 @@ Change process: Major changes to ranking or criticality require a runbook checkp
   - Reliability incident requires predictable routing
   - Model catalog is unavailable or stale
 
-### Environment Discovery
+## Environment discovery
 
 Before dispatching subagents in each orchestration cycle:
 
@@ -50,7 +49,7 @@ Before dispatching subagents in each orchestration cycle:
 
 If discovery fails, switch to `strict-deterministic` mode for that cycle.
 
-### Pass-Rate Ranking
+## Pass-rate ranking
 
 Adaptive mode ranks models by how often their work passed, for the same task type.
 
@@ -68,37 +67,38 @@ Ranking, over the eligible models at or above the minimum tier:
 
 1. Skip a model with `result=block` in 2 or more of its newest 5 dispatches for the task type, while another eligible model remains.
 2. If any model is proven with `pass_rate >= 0.80`, take the highest pass rate. Among those within 0.10 of it, take the lower tier, then the higher `mean_contract_score`, then the first `model_id` in name order.
-3. Otherwise take the first model in the task type's priority order (see Strict Deterministic Fallback) that is not proven below 0.80.
+3. Otherwise take the first model in the task type's priority order (see Strict deterministic fallback) that is not proven below 0.80.
 4. If every model is proven below 0.80, take the highest pass rate.
 
-Ranking never lowers the minimum tier, and it chooses only the orchestrator's `selected_model`: an explicit `model` or a role manifest model still takes precedence (see Per-Subagent Model Override and Precedence). A model that is never dispatched gets no history, so name it explicitly to try it.
+Ranking never lowers the minimum tier, and it chooses only the orchestrator's `selected_model`: an explicit `model` or a role manifest model still takes precedence (see Per-subagent model override and precedence). A model that is never dispatched gets no history, so name it explicitly to try it.
 
-```yaml
-pseudocode_pass_rate_ranking: |
-  function rank(eligible, task_type, history):   # eligible is already tier-filtered
-    ordered = sort_by_priority(eligible, task_type)   # ties by model_id
-    healthy = [m for m in ordered if recent_blocks(history, m, task_type) < 2]
-    pool = healthy if healthy is not empty else ordered
+## Pseudocode
 
-    proven = [m for m in pool if graded(history, m, task_type) >= 5]
-    good = [m for m in proven if pass_rate(history, m, task_type) >= 0.80]
-    if good is not empty:
-      best = max(pass_rate of each m in good)
-      close = [m for m in good if best - pass_rate(m) <= 0.10]
-      return first of close by (lower tier, higher mean_contract_score, model_id)
+```text
+function rank(eligible, task_type, history):   # eligible is already tier-filtered
+  ordered = sort_by_priority(eligible, task_type)   # ties by model_id
+  healthy = [m for m in ordered if recent_blocks(history, m, task_type) < 2]
+  pool = healthy if healthy is not empty else ordered
 
-    for m in pool:
-      if m not in proven:
-        return m
-    return the m in pool with the highest pass_rate
+  proven = [m for m in pool if graded(history, m, task_type) >= 5]
+  good = [m for m in proven if pass_rate(history, m, task_type) >= 0.80]
+  if good is not empty:
+    best = max(pass_rate of each m in good)
+    close = [m for m in good if best - pass_rate(m) <= 0.10]
+    return first of close by (lower tier, higher mean_contract_score, model_id)
+
+  for m in pool:
+    if m not in proven:
+      return m
+  return the m in pool with the highest pass_rate
 ```
 
-Selection rules:
+### Selection rules
 
 - The minimum tier for the task criticality always applies; pass rate never lowers it.
 - Log the selected model's `passed/graded` and up to 2 runners-up in the behavior log.
 
-### Strict Deterministic Fallback
+## Strict deterministic fallback
 
 When in `strict-deterministic` mode, use fixed priority by task type with fallback:
 
@@ -109,21 +109,21 @@ When in `strict-deterministic` mode, use fixed priority by task type with fallba
 | Review/security | `frontier` | `balanced` | `economy` |
 | Simple direct response | `economy` | `balanced` | `frontier` |
 
-Deterministic rules:
+### Deterministic rules
 
 - Pick the first available model in priority order.
 - Do not re-rank within the same tier.
 - On model failure, retry once with next priority model.
 - Record the fallback reason and selected replacement.
 
-### Model Selection Guardrails
+## Model selection guardrails
 
 - Do not use `economy` tier for final quality gate if `frontier` or `balanced` is available.
 - Do not optimize cost at the expense of contract completeness.
 - If history is thin, prefer the priority order over a cheaper untried model.
 - Keep model policy changes small and reversible; log all policy adjustments in runbook entries.
 
-### Task Criticality Classifier
+## Task criticality classifier
 
 Classify each request before model selection. Criticality sets minimum model tier and fallback policy.
 
@@ -134,26 +134,26 @@ Classify each request before model selection. Criticality sets minimum model tie
 | `P2` | Standard feature implementation, non-critical bug fixes, routine code review | `balanced` | Allow `balanced` or `frontier`; never `economy` |
 | `P3` | Simple summaries, low-risk documentation, non-binding analysis | `economy` | Allow any tier based on cost and availability |
 
-Classification rules:
+### Classification rules
 
 - Use the criticality the user or caller states and pass it on unchanged. When none is stated and no elevation rule below applies, assign none: there is no default and no minimum tier is derived.
 - Elevate to `P0` for any task that includes security risk, data-loss risk, or deployment-blocking decisions.
 - Elevate to `P1` for architecture gate tasks and design approvals.
 - Downgrade to `P3` only when no code or production-impacting decision is involved.
 
-Enforcement rules:
+### Enforcement rules
 
 - Reject model candidates below the minimum tier for the assigned criticality.
 - If no candidate meets minimum tier:
   - In strict mode: mark `blocked` and request user override where one is allowed.
-  - In adaptive mode: the same. Both modes then follow Blocked Decision Escalation Policy.
+  - In adaptive mode: the same. Both modes then follow Blocked decision escalation policy.
 - Always include `criticality` and `minimum_tier_enforced` in the model selection report.
 
-### Mode Control Interface
+## Mode control interface
 
 Support explicit user control phrases for routing mode changes.
 
-Accepted control phrases:
+### Accepted control phrases
 
 - `force strict for this run`
 - `force strict until changed`
@@ -162,7 +162,7 @@ Accepted control phrases:
 - `show model routing mode`
 - `approve temporary tier override for this run`
 
-Control behavior:
+### Control behavior
 
 - `force strict for this run`: Use `strict-deterministic` only for the current orchestration cycle, then revert to prior persistent mode.
 - `force strict until changed`: Set persistent mode to `strict-deterministic`.
@@ -171,13 +171,13 @@ Control behavior:
 - `show model routing mode`: Return active mode, persistent mode, and reason for current selection.
 - `approve temporary tier override for this run`: Allow a `P1` or `P2` dispatch below the enforced minimum tier for the current orchestration cycle only, with an explicit risk note, reason, approver and timestamp. It never applies to `P0` and is never persisted.
 
-State and logging requirements:
+### State and logging requirements
 
 - Track both `persistent_mode` and `effective_mode` for each cycle.
 - Include mode source in output (`default`, `user-override`, `fallback-on-failure`).
 - Log mode changes and overrides in behavior/context logs with timestamp and reason.
 
-### Mode State Persistence (Production Rule)
+## Mode state persistence (production rule)
 
 Use one canonical state record so routing mode is deterministic across cycles.
 
@@ -194,11 +194,11 @@ Use one canonical state record so routing mode is deterministic across cycles.
 - `for this run` controls never update persisted mode.
 - `until changed` controls must update persisted mode and create a runbook checkpoint line with reason.
 
-### Blocked Decision Escalation Policy
+## Blocked decision escalation policy
 
 If model selection is blocked due to minimum tier constraints or unavailable eligible models, follow this escalation flow.
 
-Escalation steps:
+### Escalation steps
 
 1. Re-run discovery once to refresh availability.
 2. Retry selection once using the same criticality and policy mode.
@@ -211,19 +211,19 @@ Escalation steps:
 
 4. Wait for user decision before proceeding.
 
-Auto-retry guardrails:
+### Auto-retry guardrails
 
 - Maximum one discovery refresh and one reselection attempt per blocked event.
 - Do not silently downgrade below minimum tier.
 - Do not auto-retry if failure reason is policy hard-stop (`P0` tier not available).
 
-Override policy:
+### Override policy
 
 - Tier overrides require explicit user phrase and last for one run. There is no persistent override.
 - `P0` tasks cannot be overridden: they run on `frontier` or are blocked.
 - Any override must append a visible risk note in both dispatch output and behavior log, and record its reason, approver (user or operator) and timestamp.
 
-Escalation output snippet:
+### Escalation output snippet
 
 ```text
 Escalation Status
@@ -236,11 +236,11 @@ Escalation Status
 - risk_note: <short impact statement>
 ```
 
-### Dispatch Model Selection Template
+## Dispatch model selection template
 
 For each dispatched subagent, include a compact model selection report before task execution.
 
-Required fields:
+### Required fields
 
 - `subagent`
 - `task_type`
@@ -256,7 +256,7 @@ Required fields:
 - `hard_constraints_checked`
 - `fallback_used` (`yes`/`no`)
 
-Output template:
+### Output template
 
 ```text
 Model Selection Report
@@ -278,14 +278,14 @@ Model Selection Report
 - fallback_used: <yes|no>
 ```
 
-Template usage rules:
+### Template usage rules
 
 - Always emit this report for each dispatch.
 - If strict mode is active, omit `history` and give each candidate its priority rank.
 - If fallback occurs, append one line: `fallback_reason: <reason>`.
 - Keep report concise; maximum 18 lines per subagent.
 
-### Per-Subagent Model Override and Precedence
+## Per-subagent model override and precedence
 
 Support explicit per-subagent model assignment when dispatching subagents, with a deterministic precedence chain so behavior is predictable and auditable. Precedence (highest → lowest), followed by minimum-tier filtering:
 
@@ -294,7 +294,7 @@ Support explicit per-subagent model assignment when dispatching subagents, with 
 3. `selected_model` — the model the orchestrator selected for this task (`parent_selected_model`), else for this cycle (`cycle_selected_model`).
 4. `global_default_model` — system-wide fallback model configured in persistent state.
 
-Behavioral rules:
+### Behavioral rules
 
 - An explicit `model` or a role manifest model turns pass-rate ranking off for that dispatch. Say so in `selection_reason`.
 - A candidate that is unavailable or violates hard policy (minimum tier, missing capabilities) is skipped; use the next level and record `fallback_reason`.
@@ -303,7 +303,7 @@ Behavioral rules:
 
 Recommended spawn payload example (for the orchestrator to pass to the client's subagent call):
 
-```json
+```jsonc
 {
  "subagent": "Senior Developer",
  "task": "implement feature X",
@@ -315,7 +315,7 @@ Recommended spawn payload example (for the orchestrator to pass to the client's 
 
 Precedence pseudocode (orchestrator side):
 
-```pseudo
+```text
 function resolveModelForSubagent(spawnPayload, roleManifest, parentContext) {
  candidates = [
   [spawnPayload.model, 'subagent_assigned_model'],
@@ -337,19 +337,19 @@ function resolveModelForSubagent(spawnPayload, roleManifest, parentContext) {
 }
 ```
 
-Audit and logging:
+### Audit and logging
 
 - Log the resolved model and `model_source` in the behavior logs and in the `Model Selection Report` emitted to the subagent input.
 - If a requested `model` is not available or violates hard constraints, include `fallback_used: yes` and `fallback_reason` in the report.
 - Keep the emitted report concise (max 18 lines) and machine-parseable where possible.
 
-Implementation notes:
+### Implementation notes
 
 - Add an optional `model` parameter to the client's subagent call. If the client's tooling cannot be changed, pass `model` in the context handed to the subagent as a temporary measure, and treat it as a request the client may ignore.
 - Ensure the orchestrator performs `whyNotAllowed()` checks: existence in catalog, capability_tier, required tool support, and criticality enforcement before accepting an override.
 - Update tests to verify: explicit override honored; override blocked by policy falls back to the next level; no override uses the role manifest, then the selected model; no allowed candidate returns `blocked`.
 
-### Clients That Cannot Select or Report a Model
+## Clients that cannot select or report a model
 
 Some clients cannot set the model for a subagent, or do not report which model ran. On such a client:
 
@@ -358,7 +358,7 @@ Some clients cannot set the model for a subagent, or do not report which model r
 - Mark criticality `P0` work `blocked`.
 - Set `fallback_used: yes` and give the missing capability as `fallback_reason`.
 
-### Model Selection Report Examples
+## Model Selection Report examples
 
 Use these examples as reference outputs.
 
@@ -427,3 +427,7 @@ Model Selection Report
 - fallback_used: yes
 - fallback_reason: provider timeout on priority_rank=1
 ```
+
+## Change process
+
+Major changes to ranking or criticality require a runbook checkpoint and two acceptance tests demonstrating no regressions.

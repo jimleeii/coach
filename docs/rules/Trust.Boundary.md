@@ -1,6 +1,7 @@
-# Trust Boundary Policy for Script Execution
-
-## Purpose
+---
+title: "Trust boundary policy for script execution"
+description: "Which scripts the Orchestrator may run, and how they are validated."
+---
 
 Define boundaries for script execution to reduce operational and security risk when the Orchestrator runs scripts.
 
@@ -10,16 +11,16 @@ This policy applies to every skill script and orchestration helper script, whate
 
 Where the client cannot run the validation below as code, check the resolved path against the allowlist before running the script, and do not run it if the path cannot be resolved. That check is advisory, not enforced, so say so when reporting it.
 
-## Threat Model
+## Threat model
 
 - **Scenario 1**: Malicious or corrupted script path injection via user input or external source
 - **Scenario 2**: Path traversal or escape attempts (e.g., `../../../etc/passwd`)
 - **Scenario 3**: Execution of scripts from untrusted locations (e.g., `/tmp`, `/var/tmp`, user desktop)
 - **Scenario 4**: Symlink attacks or TOCTOU races on script paths
 
-## Trust Boundaries
+## Trust boundaries
 
-### Allowed Script Locations (Allowlist)
+### Allowed script locations (allowlist)
 
 Scripts may be executed from **only** the following paths, relative to a trusted root (see Validation Logic):
 
@@ -27,7 +28,7 @@ Scripts may be executed from **only** the following paths, relative to a trusted
 2. **Scripts directory**: `scripts/` (internal orchestration helpers)
 3. **Test scripts directory**: `test-scripts/` (for development and CI validation)
 
-### Blocked Script Locations (Deny)
+### Blocked script locations (deny)
 
 The allowlist decides. A trusted root may sit under a home directory (a repository checkout or a client's user-level skills folder), and a script in its allowlisted folders may run. Outside those folders, scripts **must NOT** be executed, including from:
 
@@ -37,7 +38,7 @@ The allowlist decides. A trusted root may sit under a home directory (a reposito
 - Absolute paths outside every trusted root
 - Network-mounted or non-existent paths
 
-## Validation Logic
+## Validation logic
 
 When `run_script(path)` is invoked:
 
@@ -51,7 +52,7 @@ For `run_skill_script()`, also require that the skill name is a single path comp
 
 ## Implementation
 
-### Python Implementation Pattern
+### Python implementation pattern
 
 ```python
 import os
@@ -93,7 +94,7 @@ def validate_script_path(
     return False, f"Script path outside allowed locations: {resolved}"
 ```
 
-### PowerShell Implementation Pattern
+### PowerShell implementation pattern
 
 ```powershell
 function Test-ScriptPath {
@@ -135,7 +136,7 @@ function Test-ScriptPath {
 
 ## Configuration
 
-### Environment Variables
+### Environment variables
 
 - `ORCHESTRATOR_REPO_ROOT`: Explicit trusted root, in addition to the package root and the workspace
 - `ORCHESTRATOR_TRUST_MODE`: Optional explicit mode control, case-insensitive:
@@ -159,7 +160,7 @@ def run_script(path: str, args: Optional[List[str]] = None, timeout: int = 30) -
     # ... rest of script execution ...
 ```
 
-## Exceptions and Explicit Trusted Mode
+## Exceptions and explicit trusted mode
 
 For CI/CD pipelines or special workflows that need to run scripts outside the standard allowlist:
 
@@ -188,12 +189,12 @@ See `hooks/test_trust_boundary.py` for comprehensive test coverage.
 
 `strict` is the default from the first release. There is no permissive-by-default phase. Review blocked calls and fix false positives by moving the script or configuring a root.
 
-## Backwards Compatibility
+## Backwards compatibility
 
 - Existing uses of `run_skill_script()` and `run_script()` within `skills/`, `scripts/`, and `test-scripts/` require **no changes**.
 - Legacy calls from outside those directories will see warnings in `permissive` mode or failures in `strict` mode.
 
-## Related Policies
+## Related policies
 
 - `Placeholder.Validation.md` — Validates template tokens in append-capable logging commands
 - `Logging.Policy.md` — Defines logging level semantics

@@ -1,40 +1,35 @@
-# Python Comment Policy
+---
+title: "Python comment policy"
+description: "Commenting and docstring conventions for Python code that is produced or reviewed."
+---
 
-This file defines the mandatory commenting and docstring conventions for all Python code produced or
-reviewed in this workspace. Apply these rules whenever the Senior Developer writes code or the Code
-Reviewer audits it.
+This file defines the mandatory commenting and docstring conventions for all Python code produced or reviewed in this workspace. Apply these rules whenever the Senior Developer writes code or the Code Reviewer audits it.
 
 ## Scope
 
 - Language: Python (all `.py` and `.pyi` files except generated code, such as `*_pb2.py`)
 - Baseline: Python 3.12 or later, checked 2026-12-29
 - Enforced by: Senior Developer (during implementation) and Code Reviewer (during review)
-- Orchestrator enforcement: include a "Commenting and Region compliance" line in the Code Reviewer
-  contract findings and in the Senior Developer implementation summary
-- Existing code: apply these rules to the code a change adds or modifies. Do not rewrite comments
-  elsewhere in the file as part of an unrelated change.
+- Orchestrator enforcement: include a "Commenting and Region compliance" line in the Code Reviewer contract findings and in the Senior Developer implementation summary
+- Existing code: apply these rules to the code a change adds or modifies. Do not rewrite comments elsewhere in the file as part of an unrelated change.
 - A project's established docstring style (such as NumPy) takes precedence over the Google style below.
 
-A name is "public" when neither it nor any module or class that contains it starts with `_`. Dunder
-names such as `__init__` do not count as starting with `_`.
+A name is "public" when neither it nor any module or class that contains it starts with `_`. Dunder names such as `__init__` do not count as starting with `_`.
 
 ---
 
-## 1. Principles
+## Principles
 
-- Docstrings tell callers what something does and how to use it. `#` comments tell maintainers why the
-  code is the way it is.
+- Docstrings tell callers what something does and how to use it. `#` comments tell maintainers why the code is the way it is.
 - Do not write a comment that restates the code or the name. Improve the name or the code instead.
-- Write a `#` comment when the code cannot show one of these: the reason for a decision, a constraint
-  or invariant, a workaround and its cause, a unit or magic value, or how a complex algorithm or
-  regular expression works.
+- Write a `#` comment when the code cannot show one of these: the reason for a decision, a constraint or invariant, a workaround and its cause, a unit or magic value, or how a complex algorithm or regular expression works.
 
-## 2. Required Docstrings
+## Required docstrings
 
 | Code element | Required docstring |
 | --- | --- |
 | Module and package (`__init__.py`) | Yes |
-| Public class, function, method and property | Yes, with the sections in 3 |
+| Public class, function, method and property | Yes, with the sections in [Docstring format](#docstring-format) |
 | Public `__init__` that takes parameters | Yes, with `Args:` |
 | Method marked `@override` | Only when behavior differs from the base method |
 | Internal: module-level `_name` classes and functions, and public names inside a `_name` module or class | Summary line; sections are optional |
@@ -44,14 +39,11 @@ names such as `__init__` do not count as starting with `_`.
 
 Mark every method that overrides a base method with `typing.override`.
 
-## 3. Docstring Format
+## Docstring format
 
-- Use `"""` and Google style. Start with a one-line summary that ends with a period, then leave a blank
-  line before any further text.
-- Write function summaries in the imperative ("Return the sequence names."). Describe classes and
-  properties with a noun phrase ("Allocator for ID sequences.").
-- Put types in annotations and do not repeat them in the docstring. Give a type in the docstring only
-  where there is no annotation.
+- Use `"""` and Google style. Start with a one-line summary that ends with a period, then leave a blank line before any further text.
+- Write function summaries in the imperative ("Return the sequence names."). Describe classes and properties with a noun phrase ("Allocator for ID sequences.").
+- Put types in annotations and do not repeat them in the docstring. Give a type in the docstring only where there is no annotation.
 
 | Section | Rule |
 | --- | --- |
@@ -75,26 +67,25 @@ def get_oracle_sequences(schema: str | None = None) -> list[str]:
     """
 ```
 
-## 4. Comments
+## Comments
 
-### 4.1 Style
+### Style
 
 - Start a comment with `#` and one space. Write complete sentences.
 - Put the comment on its own line above the code. Use inline comments sparingly, after two spaces.
 - A `# noqa` or `# type: ignore` must name the specific code, and must not be added to pass review.
 
-### 4.2 Accuracy and Upkeep
+### Accuracy and upkeep
 
 - When code changes, update or delete every comment and docstring it makes wrong in the same change.
-- Describe the current code only. Do not mention earlier versions, the change being made, the prompt,
-  or the agent.
+- Describe the current code only. Do not mention earlier versions, the change being made, the prompt, or the agent.
 - Do not guess. If the reason for existing code is unknown, do not invent one.
 - Do not remove an existing comment that is still accurate and useful.
 - Do not leave commented-out code; delete it.
 - A `TODO` must say what remains to be done. Citing a work item is optional:
   `# TODO: #1234 Remove the fallback after the migration.` Do not use `HACK` or `UNDONE`.
 
-## 5. Regions
+## Regions
 
 Regions are optional in Python, and their absence is never a finding.
 
@@ -102,7 +93,7 @@ Regions are optional in Python, and their absence is never a finding.
 - Where used, write `# region Label` and `# endregion Label` with identical labels.
 - Do not put regions inside function bodies or use them to hide commented-out code.
 
-## 6. Tool Checks
+## Tool checks
 
 Add this to `pyproject.toml` where the project uses Ruff:
 
@@ -124,15 +115,14 @@ A clean lint run is not proof of compliance. Check these by hand:
 
 - Internal code has a summary line. Ruff requires docstrings on public names only.
 - `__init__` methods with parameters have a docstring.
-- `Returns:`, `Yields:` and `Raises:` are present where required. Ruff's checks for them are preview
-  rules.
+- `Returns:`, `Yields:` and `Raises:` are present where required. Ruff's checks for them are preview rules.
 - No `UNDONE` comments.
 
-## 7. Quick Compliance Checklist
+## Quick compliance checklist
 
 - [ ] Every module and public class, function, method and property has a docstring
 - [ ] Every internal class and function has a summary line
-- [ ] Docstrings have the sections that 3 requires, without repeating annotated types
+- [ ] Docstrings have the sections that [Docstring format](#docstring-format) requires, without repeating annotated types
 - [ ] Overrides use `@override`, with a docstring only for behavior that differs
 - [ ] Comments explain why, match the code and carry no change history
 - [ ] No commented-out code, `HACK` or `UNDONE`, and every `TODO` says what remains
@@ -142,10 +132,8 @@ A clean lint run is not proof of compliance. Check these by hand:
 
 - [PEP 8](https://peps.python.org/pep-0008/) (comments, public and non-public names)
 - [PEP 257](https://peps.python.org/pep-0257/) (docstring form)
-- [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html) (sections, overrides,
-  tests)
+- [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html) (sections, overrides, tests)
 - [Ruff rules](https://docs.astral.sh/ruff/rules/) and
   [settings](https://docs.astral.sh/ruff/settings/)
 
-Choosing Google style, requiring summaries on internal code (PEP 8 asks only for a comment), the
-`TODO` rule and optional regions are workspace decisions rather than language standards.
+Choosing Google style, requiring summaries on internal code (PEP 8 asks only for a comment), the `TODO` rule and optional regions are workspace decisions rather than language standards.
