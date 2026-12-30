@@ -1,3 +1,11 @@
+---
+title: "Client loading"
+description: "How to make each client load the current policy."
+owner: "TBD"
+status: "draft"
+version: "2.0"
+---
+
 # Loading the Orchestrator in a client
 
 These steps make an AI coding client load `Core.Identity.md` at session start. Run them in the workspace where the Orchestrator will work.

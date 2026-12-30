@@ -1,3 +1,11 @@
+---
+title: "Product and software requirements"
+description: "Requirements of the Orchestrator rebuild."
+owner: "TBD"
+status: "draft"
+version: "2.0"
+---
+
 # Orchestrator (clean-slate rebuild): Product and Software Requirements Specification
 
 | Item | Value |
@@ -7,6 +15,7 @@
 | Date | 2026-12-29 |
 | Change history | CHANGELOG.md in this folder (drafting history, including the design defects PD-1 to PD-19 incorporated before v1.0) |
 | Author role | Product Manager |
+| Owner and approver | TBD; not yet approved |
 | Audience | Product owner; architect and engineers who will build the new system |
 | Background reference | Seven analysis files of an earlier implementation, cited by number (01 to 07). They are not part of this package: every cited item is summarised in Appendix A, so the citations are provenance only and are not needed to build |
 | Companion document | SAD-SDD.md in this folder (software architecture and design description), which cites the IDs defined here. Its section 0 "Getting started" is the entry point for building; README.md in this folder describes the package |
@@ -17,7 +26,7 @@ Conventions used throughout:
 - Requirement priority: P0 (must exist before the capability it protects ships; prevents the P0 findings F-01, F-02, F-03), P1, P2. Priorities mirror the highest priority of the finding(s) in 02 that a requirement addresses. Greenfield priorities differ in three cases only: (a) a capability with no finding is a core or supporting capability of the product, and its priority is an Assumption (A-2); (b) a priority is raised where the requirement is a prerequisite of, or a core part of, a higher-priority requirement or capability; (c) a priority is lowered where the higher-priority part of the mapped finding is carried by another requirement at that higher priority. Cases (b) and (c) are listed with their reason in the exception table at the start of section 5; case (a) is not listed, because there is no finding priority to differ from.
 - "Criticality" (task importance, P0 to P3) is a different scale from requirement priority. The text always writes "criticality P0" for the former.
 - Source citations name only analysis IDs: "02 F-01" is finding F-01 in file 02; "03 R-29" is requirement R-29 in file 03; "03 G7", "03 NG4", "03 Q8" are goals, non-goals and open questions in file 03; "06 G-1" is a gap row in file 06; "06 §4" is a section; "04 B-1" is a blocker in 04; "05 §4(c)2 [V]" is a best-practice item with its evidence tag; "07" is the revision notes. Every citation of this form resolves in Appendix A. Evidence tags from 05 are kept: [V] verified in a primary page, [S] search summary only, [U] unverified. Items tagged [S] or [U] are never stated here as fact.
-- "Assumption" in a source cell means the content is new (not in the analysis). Assumptions have IDs: A-1 to A-39 are registered in section 7.2 (IDs are stable; A-7, A-10, A-12, A-20, A-32 and A-34 were withdrawn and are not reused, so the register holds 33 entries; A-25 to A-39 are new in v2.0 and await the owner), A-Qn is the default taken for open question Qn in section 9.1 (A-Q1 to A-Q5 and A-Q7 to A-Q12 confirmed by the owner on 2026-12-24), and A-OQ1 and A-OQ2 are the owner's answers to the document's own open questions OQ-1 and OQ-2 in the same section (proposed as defaults, confirmed by the owner on 2026-12-24).
+- "Assumption" in a source cell means the content is new (not in the analysis). Assumptions have IDs: A-1 to A-40 are registered in section 7.2 (IDs are stable; A-7, A-10, A-12, A-20, A-32 and A-34 were withdrawn and are not reused, so the register holds 34 entries; A-25 to A-40 are new in v2.0 and await the owner), A-Qn is the default taken for open question Qn in section 9.1 (A-Q1 to A-Q5 and A-Q7 to A-Q12 confirmed by the owner on 2026-12-24), and A-OQ1 and A-OQ2 are the owner's answers to the document's own open questions OQ-1 and OQ-2 in the same section (proposed as defaults, confirmed by the owner on 2026-12-24).
 - ID collisions: unprefixed A-n are this document's assumptions and D-n are this document's dependencies. Analysis IDs are always cited with their file number (for example "06 §3 A-3" is an adopt item and "06 AD-1" an adapt item in file 06). Companion-document IDs are cited with the companion's name.
 - The analysis describes an earlier implementation. Its findings (F-01 to F-44), requirements (R-01 to R-44), goals (G1 to G9), non-goals (NG1 to NG7) and questions (Q1 to Q12) are treated as lessons learned and inputs. Each lesson is restated here as what the new system must do, or must by design never do. Nothing is copied as a specification. This document and Appendix A carry no identifiers from the earlier workspace (names, paths, keys); things are described generically. The analysis files themselves do contain such identifiers and are not part of this package.
 
@@ -287,6 +296,7 @@ Built-in role contracts (required artifacts, from rules/Quality.Policy; the Proj
 | FR-PER-20 | The runtime MUST write the curated checkpoint itself when a cycle completes, as part of the request operation. It MUST NOT depend on a client event, a separate logging command or the coordinator composing the entry. At full level the submitted handoffs are persisted as the cycle's transcript. Logging depends on the coordinator calling the runtime, so the system MUST report it as advisory (FR-HST-04) | P1 | Owner request (2026-12-29) | A plan followed by a complete leaves exactly one checkpoint with no other call; the status operation reports logging as advisory |
 | FR-PER-21 | At the start of every plan phase and of initialization, the runtime MUST write a checkpoint marked incomplete for every cycle that has a work ticket older than the catch-up age (A-37) and no checkpoint. A later completion of that cycle MUST replace that entry, never add a second. A catch-up failure MUST warn and MUST NOT block the request | P1 | Owner request (2026-12-29) | A cycle that is planned and never completed has one incomplete checkpoint after the next plan past the catch-up age; completing it afterwards leaves one checkpoint |
 | FR-PER-22 | At the start of every plan phase and of initialization, the runtime MUST import the client's chat transcript for each full-level or incomplete cycle that has none yet. It MUST read, through the client adapter and without changing them, only the client's history files for this workspace, copy only the part that belongs to the cycle (A-38), mask known secret patterns before writing (A-39), and store the copy in the curated log store under the cycle's date, so that FR-PER-08 applies. It MUST NOT import a cycle older than the retention window or import a cycle twice. Where the client keeps no readable history, the system MUST report capture as unavailable, otherwise as advisory (FR-HST-04). An import failure MUST warn and MUST NOT block the request | P2 | Owner request (2026-12-29) | With a fixture history holding two cycles and unrelated chat, the next plan stores each cycle's part only; a planted test secret is masked; a second run adds nothing; an unreadable or unknown format warns and the request succeeds; no history file is modified |
+| FR-PER-23 | Proposed (A-40). One operation MUST export the stored content to a folder the user names, and one MUST delete it, both for everything or for a date range. Delete MUST ask for confirmation and report what it removed | P1 | Owner request (2026-12-29); A-40 | Export then delete on a fixture leaves a complete copy outside the store and none of the selected content inside it |
 
 ### 5.6 Skill and policy loading (FR-SKL)
 
@@ -334,7 +344,7 @@ Built-in role contracts (required artifacts, from rules/Quality.Policy; the Proj
 | FR-CLI-02 | Exit status MUST be zero only if the request completed without skill or script failure. Distinct non-zero statuses MUST exist for request failure and for a rejected log record | P1 | 02 F-25, F-40; 03 R-38 | A failing helper script gives non-zero; a rejected checkpoint gives a different non-zero; a clean run gives zero |
 | FR-CLI-03 | The result document MUST have a documented schema (logging level, skill routing, signal tags, metadata, cycle identifier, contract score and outputs) verified by a test. Changes MUST be additive (Assumption A-6) | P2 | 03 §5.6; Assumption A-6 | A schema test checks presence and type of each documented field |
 | FR-CLI-04 | Standard output MUST be UTF-8 regardless of the console code page | P2 | 03 R-27 (standard output carries only the JSON result); Assumption A-6 (the UTF-8 requirement is new) | A request with non-ASCII text on a Windows console configured for a legacy code page produces valid UTF-8 JSON |
-| FR-CLI-05 | The CLI MUST provide operations to handle a request, initialize the workspace log store, refresh the model catalog and score a response, and to close a task, manage roles (FR-ROL-02), approve content (FR-SEC-12), refresh and match skills (FR-SKL-09, FR-SKL-12) and install or report status per client (FR-HST-06), each from the release that delivers the capability. Handling a request MAY take more than one invocation when a rule spans the subagent calls the host makes between them (the plan and complete phases that carry the dispatch ticket of FR-DSP-12). It MUST also provide an entry point for every other runtime capability that a requirement needs to invoke: skill-index generation, log pruning and telemetry summary (Assumption A-19) | P2 | 01 §3.2, 01 §3.3, 01 §3.5, 01 §3.7; Assumption A-19 | Each operation is documented and callable; each returns the FR-CLI-01 output form; a check lists every capability named in section 5 that is invoked by a person or CI step and finds a CLI entry point for it |
+| FR-CLI-05 | The CLI MUST provide operations to handle a request, initialize the workspace log store, refresh the model catalog and score a response, and to close a task, manage roles (FR-ROL-02), approve content (FR-SEC-12), refresh and match skills (FR-SKL-09, FR-SKL-12), export and delete stored content (FR-PER-23) and install or report status per client (FR-HST-06), each from the release that delivers the capability. Handling a request MAY take more than one invocation when a rule spans the subagent calls the host makes between them (the plan and complete phases that carry the dispatch ticket of FR-DSP-12). It MUST also provide an entry point for every other runtime capability that a requirement needs to invoke: skill-index generation, log pruning and telemetry summary (Assumption A-19) | P2 | 01 §3.2, 01 §3.3, 01 §3.5, 01 §3.7; Assumption A-19 | Each operation is documented and callable; each returns the FR-CLI-01 output form; a check lists every capability named in section 5 that is invoked by a person or CI step and finds a CLI entry point for it |
 
 ### 5.9 Packaging, install, build artifacts and entrypoint (FR-PKG)
 
@@ -387,7 +397,7 @@ New in v2.0. Source: owner request (2026-12-29).
 | ID | Requirement | Pri | Source | Acceptance criterion |
 |---|---|---|---|---|
 | NFR-SEC-01 | Every enforced gate (trust check, score gate, tier floor, placeholder check) MUST fail closed: a crash, missing or unreadable configuration or unknown setting results in denial, never allow. The requirement is delivered in stages, one per gate | P1 | 02 F-01, F-27, F-39; 05 §4(c)2 [V] | Fault injection yields denial for each gate in the release that delivers it: trust check in R0 (FR-SEC-02, FR-SEC-07); score gate in R1 (FR-CTR-06); tier floor in R1 (FR-MDL-03); placeholder check in R3 (FR-PER-04) |
-| NFR-SEC-02 | The system MUST NOT write any credential it reads or holds (for example provider keys read during catalog refresh) to any log or artifact, including the diagnostics log, opt-in debug output and the model catalog, and MUST NOT pass such credentials to the child processes it starts (A-24). Credentials MUST be read only from the environment variables the provider configuration names, only by the operation that needs them (catalog refresh), and held in process memory for that operation alone: the system MUST NOT persist, cache or prompt for them. Issuing, storing and rotating credentials is the user's environment's concern, not the system's. Persisted content MUST stay inside the curated log store, except opt-in debug output (FR-SEC-05). A secret a user pastes into a prompt is prompt content, not a credential the system reads: it is persisted verbatim in the curated log store by design (no redaction engine, PNG-5) | P1 | 02 F-20, F-31; 05 §4(c)4 [V]; Assumption A-24 | With a canary credential in the environment, a full request cycle (including a helper script that prints its environment), a catch-up and a catalog refresh, each run with debug off and with debug on, leave the canary in no persisted artifact, including the diagnostics log and debug output |
+| NFR-SEC-02 | The system MUST NOT write any credential it reads or holds (for example provider keys read during catalog refresh) to any log or artifact, including the diagnostics log, opt-in debug output and the model catalog, and MUST NOT pass such credentials to the child processes it starts (A-24). Credentials MUST be read only from the environment variables the provider configuration names, only by the operation that needs them (catalog refresh), and held in process memory for that operation alone: the system MUST NOT persist, cache or prompt for them. Issuing, storing and rotating credentials is the user's environment's concern, not the system's. Persisted content MUST stay inside the curated log store, except opt-in debug output (FR-SEC-05). A secret a user pastes into a prompt is prompt content, not a credential the system reads: it is persisted in the curated log store with only the known secret shapes masked (NFR-PRV-01; no redaction engine, PNG-5) | P1 | 02 F-20, F-31; 05 §4(c)4 [V]; Assumption A-24 | With a canary credential in the environment, a full request cycle (including a helper script that prints its environment), a catch-up and a catalog refresh, each run with debug off and with debug on, leave the canary in no persisted artifact, including the diagnostics log and debug output |
 | NFR-SEC-03 | CI workflows MUST use least-privilege tokens (read-only by default), and a scheduled job MUST NOT exist unless it has something to do | P2 | 02 F-43; 03 R-43 | Every workflow declares read-only permissions; every scheduled job's trigger precondition exists in a fresh checkout |
 
 ### 6.2 Reliability (NFR-REL)
@@ -437,6 +447,24 @@ New in v2.0. Source: owner request (2026-12-29).
 | NFR-MNT-06 | Policy-text values MUST be verified against runtime definitions by tests: score bands, dispatch classes, escalation criteria, allowed directories, tier floors | P2 | 02 F-12, F-23, F-38; 03 R-20, R-22, R-37 | Each listed value has a test that fails when policy text and runtime disagree |
 | NFR-MNT-07 | Documentation MUST NOT describe behaviour the system lacks; unimplemented rules are marked as such; superseded documents are not shipped | P2 | 02 F-41, F-16; 03 R-42 | A documentation review checklist item (manual check at each release) confirms that every behavioural claim cites an implementing requirement or is marked unimplemented; a package-content check confirms no superseded document ships |
 | NFR-MNT-08 | Runtime and development dependencies MUST be declared separately and both installed in CI; runtime dependencies MUST be declared wherever the product is installed | P1 | 02 F-35, F-18; 03 R-41, R-43 | A clean install of the runtime set runs a request; no linter is in the runtime set |
+
+### 6.7 Privacy (NFR-PRV)
+
+Proposed: these requirements and those of section 6.8 are not yet owner-confirmed (A-40).
+
+| ID | Requirement | Pri | Source | Acceptance criterion |
+|---|---|---|---|---|
+| NFR-PRV-01 | Before the runtime writes a prompt, handoff, transcript or debug record, it MUST mask the known secret shapes of A-39. This is a fixed short list, not a redaction engine (PNG-5). Entries the agent writes itself are covered by policy guidance only | P1 | Owner request (2026-12-29); A-40; A-39 | A planted secret of each listed shape is masked in every runtime-written artifact |
+| NFR-PRV-02 | The curated log store and the diagnostics location MUST be readable and writable only by the current user and the operating system's administrators. The system adds no encryption of its own, and the documentation MUST say that protection at rest relies on disk encryption. A failure to restrict access MUST warn | P1 | Owner request (2026-12-29); A-40 | After initialization on Windows and Linux no other ordinary user has access; a forced failure warns |
+| NFR-PRV-03 | Curated logs MUST have a default retention window of 12 months that the owner can change or switch off. When approved, this replaces the no-window answer of A-Q8 for curated logs | P2 | Owner request (2026-12-29); A-40 | With default configuration, a prune removes a log older than 12 months and keeps a newer one |
+| NFR-PRV-04 | The documentation MUST list every kind of data that leaves the machine, its destination and what triggers it | P2 | Owner request (2026-12-29); A-40 | A release check compares the list with the network calls of the code; an unlisted destination fails |
+
+### 6.8 Operations (NFR-OPS)
+
+| ID | Requirement | Pri | Source | Acceptance criterion |
+|---|---|---|---|---|
+| NFR-OPS-01 | Every persisted store MUST carry a format version. A runtime that changes a format MUST back up the store and then migrate it, and MUST refuse a store newer than it understands without changing it | P1 | Owner request (2026-12-29); A-40 | A fixture of the previous version is migrated with a backup left; a newer version is refused unchanged |
+| NFR-OPS-02 | Backup, restore, release rollback and uninstall of the store MUST be documented and tested | P2 | Owner request (2026-12-29); A-40 | Restoring a backup on a fixture and rolling back one release leaves the earlier records readable |
 
 ---
 
@@ -490,7 +518,8 @@ New in v2.0. Source: owner request (2026-12-29).
 | A-36 | The mandatory code review is a gate step like the challenger review: it keeps the dispatch class and counts no cycle | FR-DSP-13 |
 | A-37 | The catch-up age is 60 minutes: an older cycle with no checkpoint is recorded as incomplete. A later completion replaces the entry, so a slow cycle loses nothing | FR-PER-21 |
 | A-38 | A cycle's part of the client history starts at the user message that led to its plan call, found by the work ticket in the recorded plan result, and ends before the next user message or the next cycle's plan call. It is imported once a later user message exists or the file has been unchanged for the catch-up age | FR-PER-22 |
-| A-39 | Masking a short fixed list of secret shapes (private key blocks, access tokens with known prefixes, password and key assignments) is enough for imported text. It is not a redaction engine (03 NG5) and does not find every secret | FR-PER-22 |
+| A-39 | Masking a short fixed list of secret shapes (private key blocks, access tokens with known prefixes, password and key assignments) is enough for text the runtime writes (imported history, and under NFR-PRV-01 every write). It is not a redaction engine (03 NG5) and does not find every secret | FR-PER-22, NFR-PRV-01 |
+| A-40 | The privacy and operations requirements (NFR-PRV-01 to NFR-PRV-04, NFR-OPS-01, NFR-OPS-02, FR-PER-23), including the 12-month window, are proposed for a local, single-user tool and await the owner | Sections 5 and 6 |
 
 ### 7.3 Dependencies
 
@@ -540,9 +569,9 @@ Releases regroup the 06 roadmap (Now, Next, Later) and 03 phases 0 to 10 for a c
 | Release | Theme | Derived from | Requirement IDs delivered | Open questions gating it |
 |---|---|---|---|---|
 | R0 | Secure foundation and hermetic harness | 03 phases 0 and 1; 06 Now; 02 top 10 items 1 to 3, 6, 8 | FR-SEC-01, FR-SEC-02, FR-SEC-03, FR-SEC-05, FR-SEC-06, FR-SEC-07, FR-SEC-08, FR-PKG-01, FR-CLI-01, NFR-SEC-01 (trust-check stage), NFR-PRF-03, NFR-MNT-03, NFR-MNT-05 | None (Q5 answered by the owner) |
-| R1 | Core coordination, built-in roles, bundled-skill matching, first two clients (Claude Code, Copilot CLI) | 03 phase 9 first part; 06 Next (runtime correctness); product capabilities of 01 | FR-INT-01, FR-INT-02, FR-INT-03, FR-DSP-01 to FR-DSP-08, FR-DSP-11, FR-DSP-12 (with FR-DSP-03), FR-CTR-01 to FR-CTR-08, FR-MDL-01 to FR-MDL-07, FR-PER-01, FR-PER-02, FR-PER-12, FR-PER-14, FR-PER-20, FR-SKL-01, FR-SKL-02, FR-SKL-04, FR-SKL-05, FR-SEC-04, FR-CLI-02, FR-CLI-03, FR-CLI-05, FR-DSP-13, FR-DSP-14, FR-DSP-15, FR-HST-01, FR-HST-02, FR-HST-03, FR-HST-04, FR-HST-05, FR-ROL-01 to FR-ROL-05, FR-ROL-07, FR-SKL-11, FR-SKL-12, FR-SKL-13, NFR-POR-06, NFR-SEC-02, NFR-SEC-01 (score-gate and tier-floor stages), NFR-REL-04, NFR-PRF-01, NFR-OBS-01, NFR-MNT-01, NFR-MNT-02 | None (Q4, Q12 and OQ-5 answered by the owner) |
+| R1 | Core coordination, built-in roles, bundled-skill matching, first two clients (Claude Code, Copilot CLI) | 03 phase 9 first part; 06 Next (runtime correctness); product capabilities of 01 | FR-INT-01, FR-INT-02, FR-INT-03, FR-DSP-01 to FR-DSP-08, FR-DSP-11, FR-DSP-12 (with FR-DSP-03), FR-CTR-01 to FR-CTR-08, FR-MDL-01 to FR-MDL-07, FR-PER-01, FR-PER-02, FR-PER-12, FR-PER-14, FR-PER-20, FR-SKL-01, FR-SKL-02, FR-SKL-04, FR-SKL-05, FR-SEC-04, FR-CLI-02, FR-CLI-03, FR-CLI-05, FR-DSP-13, FR-DSP-14, FR-DSP-15, FR-HST-01, FR-HST-02, FR-HST-03, FR-HST-04, FR-HST-05, NFR-PRV-01, NFR-PRV-02, NFR-OPS-01, FR-ROL-01 to FR-ROL-05, FR-ROL-07, FR-SKL-11, FR-SKL-12, FR-SKL-13, NFR-POR-06, NFR-SEC-02, NFR-SEC-01 (score-gate and tier-floor stages), NFR-REL-04, NFR-PRF-01, NFR-OBS-01, NFR-MNT-01, NFR-MNT-02 | None (Q4, Q12 and OQ-5 answered by the owner) |
 | R2 | Packaging, CI and platform hardening, remaining clients (Codex, Antigravity) | 03 phases 2, 3, 4a, 5, 10 (metadata part); 06 Next | FR-PKG-02 to FR-PKG-05, FR-PKG-07, FR-HST-06, FR-HST-07, FR-CLI-04, NFR-MNT-04, NFR-MNT-08, NFR-POR-02 to NFR-POR-05, NFR-SEC-03 | None (Q3 and Q7 answered by the owner) |
-| R3 | Persistence and log reliability | 03 phase 6; 06 Next | FR-PER-04, FR-PER-05, FR-PER-06, FR-PER-08, FR-PER-10, FR-PER-11, FR-PER-13, FR-PER-15, FR-PER-17, FR-PER-18, FR-PER-19, FR-SEC-09, FR-PER-21, FR-PER-22, NFR-SEC-01 (placeholder-check stage), NFR-REL-01, NFR-REL-02, NFR-REL-03, NFR-OBS-02, NFR-OBS-03, NFR-OBS-04 | None (Q8 answered by the owner) |
+| R3 | Persistence and log reliability | 03 phase 6; 06 Next | FR-PER-04, FR-PER-05, FR-PER-06, FR-PER-08, FR-PER-10, FR-PER-11, FR-PER-13, FR-PER-15, FR-PER-17, FR-PER-18, FR-PER-19, FR-SEC-09, FR-PER-21, FR-PER-22, FR-PER-23, NFR-PRV-03, NFR-PRV-04, NFR-OPS-02, NFR-SEC-01 (placeholder-check stage), NFR-REL-01, NFR-REL-02, NFR-REL-03, NFR-OBS-02, NFR-OBS-03, NFR-OBS-04 | None (Q8 answered by the owner) |
 | R4 | External skills and roles; policy consistency, drift control, optional behaviour | 03 phases 7 and 9 rest; 06 Later | FR-DSP-09, FR-DSP-10, FR-ROL-06, FR-SKL-09, FR-SKL-10, FR-SKL-14, FR-SKL-15, FR-SEC-12, FR-SEC-13, FR-SEC-14, FR-SKL-03, FR-SKL-06, FR-SKL-07, FR-SKL-08, FR-SEC-10, NFR-MNT-06, NFR-MNT-07 | None (OQ-6 answered by the owner) |
 | R5 | Gated distribution and mirror items | 03 phases 4b and 10; 06 Later | FR-PKG-06, FR-PKG-08, FR-PKG-09 | None open. Q1, Q9 and Q10 were answered no (A-Q1, A-Q9, A-Q10): FR-PKG-06 and FR-PKG-09 are not delivered unless an answer is reversed, and FR-PKG-08 holds as a constraint (no frozen entrypoint is declared) |
 
@@ -627,7 +656,7 @@ Questions raised by v2.0. OQ-12 is answered; for the others the default is what 
 
 ## 10. Traceability Matrix: Finding to Requirement
 
-This matrix maps all 44 findings (F-01 to F-44) to the requirements of sections 5 and 6 (133 in v2.0; those new in v2.0 come from the owner request and appear in section 11). Dispositions: Addressed; Avoided by design; Deferred (with the NG or Q that defers it). Release is the release that contains the requirements mapped to the finding.
+This matrix maps all 44 findings (F-01 to F-44) to the requirements of sections 5 and 6 (140 in v2.0; those new in v2.0 come from the owner request and appear in section 11). Dispositions: Addressed; Avoided by design; Deferred (with the NG or Q that defers it). Release is the release that contains the requirements mapped to the finding.
 
 Deliberate reversal of deferrals (Assumption A-22): the clean slate reverses these dispositions of 02 and 03, because no existing call sites constrain a new design: 02 F-15 (03 deferred the full split; here NFR-MNT-01), 02 F-22 (03 R-26 deferred; here NFR-MNT-02), 02 F-13 (03 R-19 added only a header; here FR-SKL-01), 02 F-14 second half (03 deferred; here FR-SKL-04 and FR-SKL-05) and 02 F-33 (03 R-40 allowed fixing or removing; here FR-SKL-07). All other dispositions agree with 02 and 03 (02 F-08, F-19, F-29, F-34 and F-35 keep the dispositions of 02 and 03; F-37, gated there on 03 Q11, is addressed now that Q11 is answered).
 
@@ -736,6 +765,7 @@ P0 coverage: F-01 (FR-SEC-01, FR-SEC-02, FR-SEC-03), F-02 (FR-SEC-05, NFR-PRF-03
 | FR-PER-20 | None | Owner request (2026-12-29) |
 | FR-PER-21 | None | Owner request (2026-12-29) |
 | FR-PER-22 | None | Owner request (2026-12-29) |
+| FR-PER-23 | None | Owner request (2026-12-29); A-40 |
 | FR-SKL-01 | F-13 | 03 R-19; 06 §3 A-4 |
 | FR-SKL-02 | F-41 | 01 §1, 01 §3.1 |
 | FR-SKL-03 | None | 05 §4(b)1, 05 §4(b)3; 06 §3 AD-1; A-4 |
@@ -793,6 +823,12 @@ P0 coverage: F-01 (FR-SEC-01, FR-SEC-02, FR-SEC-03), F-02 (FR-SEC-05, NFR-PRF-03
 | NFR-MNT-06 | F-12, F-23, F-38 | 03 R-20, R-22, R-37 |
 | NFR-MNT-07 | F-41, F-16 | 03 R-42 |
 | NFR-MNT-08 | F-35, F-18 | 03 R-41, R-43 |
+| NFR-PRV-01 | None | Owner request (2026-12-29); A-40 |
+| NFR-PRV-02 | None | Owner request (2026-12-29); A-40 |
+| NFR-PRV-03 | None | Owner request (2026-12-29); A-40 |
+| NFR-PRV-04 | None | Owner request (2026-12-29); A-40 |
+| NFR-OPS-01 | None | Owner request (2026-12-29); A-40 |
+| NFR-OPS-02 | None | Owner request (2026-12-29); A-40 |
 | FR-DSP-13 | None | rules/Workflow.Policy; owner decision |
 | FR-DSP-14 | None | rules/Runtime.Budget |
 | FR-DSP-15 | None | rules/Runtime.Budget |
@@ -822,7 +858,7 @@ P0 coverage: F-01 (FR-SEC-01, FR-SEC-02, FR-SEC-03), F-02 (FR-SEC-05, NFR-PRF-03
 | FR-SEC-14 | F-01 | A-28 |
 | NFR-POR-06 | None | A-25; Appendix B |
 
-Counts: functional requirements 107 (INT 3, DSP 15, CTR 8, MDL 7, PER 18, SKL 15, SEC 13, CLI 5, PKG 9, HST 7, ROL 7); non-functional requirements 26 (SEC 3, REL 4, PRF 2, OBS 4, POR 5, MNT 8); total 133. P0 requirements: FR-SEC-01, FR-SEC-02, FR-SEC-03, FR-SEC-05, FR-SEC-12, FR-SEC-13, FR-SEC-14, FR-PKG-01, NFR-PRF-03, NFR-MNT-05 (FR-SEC-12 to FR-SEC-14 gate R4, where external content first becomes usable).
+Counts: functional requirements 108 (INT 3, DSP 15, CTR 8, MDL 7, PER 19, SKL 15, SEC 13, CLI 5, PKG 9, HST 7, ROL 7); non-functional requirements 32 (SEC 3, REL 4, PRF 2, OBS 4, POR 5, MNT 8, PRV 4, OPS 2); total 140. P0 requirements: FR-SEC-01, FR-SEC-02, FR-SEC-03, FR-SEC-05, FR-SEC-12, FR-SEC-13, FR-SEC-14, FR-PKG-01, NFR-PRF-03, NFR-MNT-05 (FR-SEC-12 to FR-SEC-14 gate R4, where external content first becomes usable).
 
 ---
 

@@ -1,6 +1,9 @@
 ---
 title: "Orchestrator workflow policy"
 description: "Intake and dispatch gates, code review, knowledge base and self-improvement loop."
+owner: "TBD"
+status: "draft"
+version: "2.0"
 ---
 
 ## Decision logic

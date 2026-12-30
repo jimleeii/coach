@@ -1,6 +1,9 @@
 ---
 title: "Routing policy"
 description: "Dispatch path classification and skill selection."
+owner: "TBD"
+status: "draft"
+version: "2.0"
 ---
 
 Centralize the Orchestrator routing rules so changes do not require editing the core runtime.

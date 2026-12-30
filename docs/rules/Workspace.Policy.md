@@ -1,6 +1,9 @@
 ---
 title: "Workspace policy"
 description: "Workspace initialization, runbook persistence and scaffold content."
+owner: "TBD"
+status: "draft"
+version: "2.0"
 ---
 
 Document workspace initialization, runbook persistence, and scaffold behavior.

@@ -1,6 +1,9 @@
 ---
 title: "Policy precedence and conflict resolution"
 description: "Precedence order for conflicts between policy files and user instructions."
+owner: "TBD"
+status: "draft"
+version: "2.0"
 ---
 
 Define a clear precedence order to resolve conflicts between policy files and user instructions.

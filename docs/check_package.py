@@ -34,6 +34,10 @@ for name in FILES:
     check(path.is_file(), f"{name} present")
     if path.is_file():
         text[name] = path.read_text(encoding="utf-8")
+        front = re.match(r"---\n(.*?)\n---\n", text[name], re.S)
+        missing_fields = [f for f in ("title", "description", "owner", "status", "version")
+                          if not (front and re.search(rf'^{f}: "[^"\n]+"$', front[1], re.M))]
+        check(not missing_fields, f"{name} front matter" + (f" (missing: {missing_fields})" if missing_fields else ""))
 
 for name, heads in HEADINGS.items():
     for head in heads:
@@ -41,7 +45,7 @@ for name, heads in HEADINGS.items():
 
 prd, sad = text.get("PRD-SRS.md", ""), text.get("SAD-SDD.md", "")
 defined = set(REQ.findall(prd))
-check(len(defined) == 133, f"PRD defines 133 requirements (found {len(defined)})")
+check(len(defined) == 140, f"PRD defines 140 requirements (found {len(defined)})")
 missing = sorted(r for r in defined if r not in sad)
 check(not missing, "every PRD requirement is traced in SAD-SDD" + (f" (missing: {missing})" if missing else ""))
 for name in ("PRD-SRS.md", "SAD-SDD.md"):

@@ -1,6 +1,9 @@
 ---
 title: "Placeholder validation policy"
 description: "Detection and handling of unresolved template tokens."
+owner: "TBD"
+status: "draft"
+version: "2.0"
 ---
 
 Define the policy for detecting and handling unresolved template tokens (placeholders) in append-capable logging and prompt-rendering commands.

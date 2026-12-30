@@ -1,3 +1,11 @@
+---
+title: "Change history"
+description: "Drafting history and owner decisions."
+owner: "TBD"
+status: "draft"
+version: "2.0"
+---
+
 # Change history: PRD-SRS and SAD-SDD
 
 This file keeps the drafting history of the two documents in this folder. Neither document needs it to be read or built from; it is kept for audit. Both documents were reset to baseline v1.0 on 2026-12-24.
@@ -7,6 +15,8 @@ This file keeps the drafting history of the two documents in this folder. Neithe
 - Owner request (2026-12-29): rules/ now carries each task to completion. Workflow.Policy adds the completion loop and `.wiki/orchestrator/Progress.md`; the 3-cycle limit applies to each progress item instead of the whole task. PRD FR-DSP-05 and A-18 and the SAD still state the per-task limit.
 
 - Corrections (2026-12-29, owner request): the workspace is no longer an automatic trusted root (rules/Trust.Boundary, FR-SEC-08, SAD section 8), and the PowerShell pattern checks the skill folder; rules/ no longer claims runtime enforcement; FR-DSP-05, C-5, A-18 and the SAD now apply the 3-cycle limit per progress item, which settles the note above; P0 release statements and the SAD component, STRIDE and ADR counts are fixed. No requirement added or removed.
+
+- Drafted (2026-12-29, owner request), not yet owner-confirmed: front matter with owner, status and version on every document, checked by check_package.py; NFR-PRV-01 to 04, NFR-OPS-01 and 02, FR-PER-23 and A-40 (140 requirements); SAD section 7.2.10, the client adapter descriptor, the role manifest, code review in the cycle states, and the task lifecycle corrections merged into sections 6 and 7. The owner is TBD.
 
 Owner request: support all AI coding clients, allow new subagent roles, discover skills and match them to subagents.
 

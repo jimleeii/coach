@@ -1,3 +1,11 @@
+---
+title: "Knowledge search design"
+description: "Proposed design of the knowledge search script."
+owner: "TBD"
+status: "draft"
+version: "2.0"
+---
+
 # Knowledge Search: Design
 
 Status: proposed, 2026-12-29. Nothing here is built. It designs the optional search script allowed by FR-PER-19.

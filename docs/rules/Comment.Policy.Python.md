@@ -1,6 +1,9 @@
 ---
 title: "Python comment policy"
 description: "Commenting and docstring conventions for Python code that is produced or reviewed."
+owner: "TBD"
+status: "draft"
+version: "2.0"
 ---
 
 This file defines the mandatory commenting and docstring conventions for all Python code produced or reviewed in this workspace. Apply these rules whenever the Senior Developer writes code or the Code Reviewer audits it.

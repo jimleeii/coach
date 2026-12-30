@@ -1,6 +1,9 @@
 ---
 title: "Logging policy"
 description: "How Orchestrator behavior is recorded and used to improve it."
+owner: "TBD"
+status: "draft"
+version: "2.0"
 ---
 
 Record how the Orchestrator behaves as a wiki-style knowledge base that is used to improve it. Three signals matter most: prompt style, model choice and task accuracy. Logging levels keep the cost in proportion to the task.

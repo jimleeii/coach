@@ -1,6 +1,9 @@
 ---
 title: "Model selection policy"
 description: "Model discovery, pass-rate ranking and deterministic fallback."
+owner: "TBD"
+status: "draft"
+version: "2.0"
 ---
 
 Encapsulate model discovery, pass-rate ranking, and deterministic fallback behavior.

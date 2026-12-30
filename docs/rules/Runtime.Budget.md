@@ -1,6 +1,9 @@
 ---
 title: "Runtime budget controls"
 description: "Retry, parallelism and runtime limits that prevent runaway orchestration."
+owner: "TBD"
+status: "draft"
+version: "2.0"
 ---
 
 Define runtime limits and behaviors to prevent runaway orchestration, infinite recursion, or uncontrolled parallelism.

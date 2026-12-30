@@ -1,6 +1,9 @@
 ---
 title: "Quality and acceptance policy"
 description: "Output contracts, scoring and the acceptance gate."
+owner: "TBD"
+status: "draft"
+version: "2.0"
 ---
 
 ## Reusable reliability patterns

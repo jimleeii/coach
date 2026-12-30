@@ -1,6 +1,9 @@
 ---
 title: "Trust boundary policy"
 description: "Untrusted content, actions that need confirmation, and which scripts may run."
+owner: "TBD"
+status: "draft"
+version: "2.0"
 ---
 
 Define trust boundaries to reduce operational and security risk. The sections on untrusted content and confirmation bind the Orchestrator and every subagent.

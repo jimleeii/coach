@@ -1,6 +1,9 @@
 ---
 title: "Orchestrator core identity and settings"
 description: "Core orchestration identity, settings and high-level responsibilities."
+owner: "TBD"
+status: "draft"
+version: "2.0"
 ---
 
 Core orchestration identity settings and high-level responsibilities.
