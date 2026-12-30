@@ -357,7 +357,7 @@ Session start (FR-PER-14, FR-SKL-07). The hook-to-runner step is a detached proc
 | C-17 | Suggestion Store and Evaluator | Writes suggestions in follow-plan mode under the single lock facility; evaluates them per cycle with a helper resolved from the install location under the 30 s timeout; records failures | Called by C-04; uses C-14, C-22 | FR-PER-06, FR-PER-13 |
 | C-18 | Hook Entry | Windows hook command: the hook configuration names the interpreter and the runner by their configured trusted location, never by ambient search path; reads the payload, snapshots any transcript to a per-run temp file, starts C-19 detached through C-14 and returns within the budget (10 s after-tool, 5 s before-tool). After-tool: the logging path above. Before-tool: no responsibility in the accepted design; it reads and discards the payload and returns allow, with no persistence and no child start. It exists as the entry point of the ticket-checking enforcement hook of ADR-18 option (b), gated on DQ-1, so C-28 registers it only if that option is adopted; until then no before-tool hook runs and the 5 s budget (FR-PER-09) applies from the release that registers it (D-A-22). On the session-start event it starts C-19 to run C-21 | Host hook configuration written by C-28; standard input payload (Copilot shape [U]) | FR-PER-07, FR-PER-09, FR-PER-16, FR-SEC-11, NFR-PRF-02, NFR-POR-01, NFR-REL-01, NFR-REL-04 |
 | C-19 | Detached Log Runner | Uses structured payload fields when the verified host payload shape provides them, otherwise the transcript (FR-PER-16 is gated on verifying the Copilot shape); reads and then deletes the per-run transcript snapshot it was given (only inside the temp location); hands after-tool payloads to C-16 only; writes transcripts through C-15; emits exactly one warning and reports persistence skipped when the logging component cannot be loaded; reports every failure to the diagnostics log; on the session-start event calls C-21 | Started by C-18; uses C-15, C-16, C-21, C-23 | FR-PER-03, FR-PER-07, FR-PER-09, FR-PER-10, FR-PER-11, FR-PER-16, NFR-REL-01, NFR-PRF-03 |
-| C-20 | Retention Pruner | Age-based pruning of curated logs and transcripts with an owner-set window; inactive until the window is set, and says so | Prune operation of C-04 | FR-PER-08 |
+| C-20 | Retention Pruner | Age-based pruning of curated logs and transcripts with owner-set windows (30 days for transcripts); inactive for content with no window, and says so | Prune operation of C-04 | FR-PER-08 |
 | C-21 | Workspace Initializer | Idempotent creation of the curated log store from the initial content embedded in the policy files, the single mode-state location, the task ledger and the version-control ignore rule. Triggered by the initialize operation, by the session-start hook event on Windows and by every plan phase before its first write, so the ignore rule exists before anything is persisted | Initialize operation, session start, plan phase | FR-PER-14, FR-SEC-06 |
 | C-22 | Root Locator | The only component that resolves the install root (from its own location) and the workspace root, and the location of install-relative helpers | Used by all runtime components including C-28 | FR-SEC-08, FR-PER-13, NFR-MNT-02, NFR-POR-02 |
 | C-23 | Diagnostics Channel | Standard error plus a fixed set of diagnostics files in the per-user data area: one diagnostics log and one debug file, each with one previous generation, all four created together on first use; the debug file is written only while the single debug switch is on. All are append-only, never one file per request and never read on the request path; a file is rotated to its previous generation when it reaches the size bound in C-10 (section 7.2.8, D-A-21). Refuses a location inside a working tree or the install root: it then writes to standard error only, keeps debug output off and warns. Denial records; one-warning rule for degraded components | Used by all runtime components | FR-SEC-05, FR-PER-11, NFR-OBS-02, NFR-OBS-04, NFR-REL-02, NFR-SEC-02, NFR-PRF-03 |
@@ -404,7 +404,7 @@ Each requirement has one owning component, accountable for the acceptance criter
 | FR-PER-05 | C-15 | Temporary file in the same directory, then atomic replace; an unreadable dedupe index is left untouched, raises a warning and the checkpoint is written with dedupe reported skipped in the result's signal tags. The same write rule applies to C-12 (catalog), C-21 (mode state) and C-32 (ledger, which fails closed instead) | Dedupe index |
 | FR-PER-06 | C-17 | The one cross-platform lock facility (PRD D-3) for the suggestion store and the task ledger; no platform fallback; C-15, C-16 and C-17 close every handle before returning | Suggestion store |
 | FR-PER-07 | C-19 | C-18 writes the per-run snapshot; C-19 checks the name is its own per-run file inside the temp location, reads it, then deletes it | Temp location; after-tool hook |
-| FR-PER-08 | C-20 | Prune operation only; window from workspace configuration; reports "retention inactive" until a window is set | Curated pages and transcripts; prune operation |
+| FR-PER-08 | C-20 | Prune operation only; window from workspace configuration; reports "retention inactive" for content with no window | Curated pages and transcripts; prune operation |
 | FR-PER-09 | C-18 | Detached start through C-14 and immediate return; the before-tool path has no responsibility and is registered only with ADR-18 option (b) (D-A-22) | Hook events |
 | FR-PER-10 | C-14 | Child standard output and standard error appended to the fixed diagnostics log (C-23) | Diagnostics log |
 | FR-PER-11 | C-23 | One warning per missing component per process; C-04 (request path) and C-19 (hook path) report persistence skipped in their result | Diagnostics stream |
@@ -1031,9 +1031,9 @@ Atomic write lesson (02 F-32): every read-modify-write store (dedupe index, cata
 | Item | Design | Source |
 |---|---|---|
 | Scope | Curated checkpoints and persisted transcripts | FR-PER-08 |
-| Window | Owner-set; none set yet (Q8 answered, PRD A-Q8) | 03 Q8 |
-| Default | No automatic deletion; documentation and the prune operation state that retention is inactive | PRD A-Q8; FR-PER-08 |
-| Mechanism when set | C-20 prunes by age; prune runs only by explicit operation | ADR-16 |
+| Window | Owner-set: 30 days for transcripts and attachments; none for curated logs (PRD A-Q8) | 03 Q8 |
+| Default | No automatic deletion of curated logs; documentation and the prune operation state that their retention is inactive | PRD A-Q8; FR-PER-08 |
+| Mechanism when set | C-20 prunes by age; prune runs only by explicit operation. Until it exists, the agent deletes expired transcripts (rules/Logging.Policy) | ADR-16 |
 | Honesty rule | Policy text never claims retention that is not active | FR-PER-08; 02 F-41 |
 
 #### 7.2.8 Diagnostics location
@@ -1216,7 +1216,7 @@ flowchart TD
 | Secrets a user pastes into a prompt are prompt content: persisted verbatim in the curated log store only (and in the debug file if the switch is on) | Design rule | NFR-SEC-02, PNG-5 | 03 NG5 |
 | Children started from argument lists only | C-14 | FR-SEC-04 | 02 F-21; 05 §4(c)4 [V] |
 | No redaction engine; exposure closed by removing paths; prompts stay verbatim inside the store (residual T-I-05) | Design rule | PNG-5 | 03 NG5; 06 §3 I-6; 02 F-20 |
-| Retention inactive until the owner sets a window (Q8 answer), stated openly | C-20 | FR-PER-08 | 02 F-31, F-41 |
+| Retention inactive for content with no window (Q8 answer), stated openly | C-20 | FR-PER-08 | 02 F-31, F-41 |
 | No per-request files outside the store for any number of requests: the diagnostics location is a fixed set of append-only files; the snapshot is deleted after read; counted after the detached runner exits (section 7.2.8) | C-15, C-18, C-19, C-23 | NFR-PRF-03 | 02 F-02, F-31 |
 
 ### 8.5 Local exposure and CI token
@@ -1254,14 +1254,14 @@ flowchart TD
 | T-I-02 | AST-01, version control | Prompt-bearing logs are committed by a blanket staging command | Information disclosure | C-21 creates the ignore rule; C-15 store-only persistence | FR-SEC-06 | Low; source 02 F-20 |
 | T-I-03 | AST-01, temp location | Transcript snapshots accumulate in the user temp directory | Information disclosure | C-19 deletes its own snapshot after read | FR-PER-07 | Low; source 02 F-31 |
 | T-I-04 | AST-02 | A provider credential read during refresh lands in a log, the catalog or a dump | Information disclosure | No credential fields in any schema (section 7); canary test in C-30 | NFR-SEC-02 | Low; 05 §4(c)4 [V] |
-| T-I-05 | AST-01, curated log store | Secrets pasted into prompts persist verbatim in the store | Information disclosure | Store-only persistence, ignore rule, retention once the owner sets a window | FR-SEC-06, FR-PER-08 | Medium: accepted by PNG-5 (03 NG5); window open (03 Q8) |
+| T-I-05 | AST-01, curated log store | Secrets pasted into prompts persist verbatim in the store | Information disclosure | Store-only persistence, ignore rule, 30-day retention for transcripts | FR-SEC-06, FR-PER-08 | Medium: accepted by PNG-5 (03 NG5); window open (03 Q8) |
 | T-I-06 | TB-7 | The telemetry endpoint is reachable from the network without authentication | Information disclosure | C-25 loopback by default, explicit opt-in for other bindings | FR-SEC-09 | Low; source 02 F-42 |
 | T-I-07 | AST-02, diagnostics log | A helper script or other child prints an inherited provider credential, and its output lands in the diagnostics log | Information disclosure | C-14 removes the credential variables named in the provider configuration from every child's environment; canary test with an environment-printing script | NFR-SEC-02, FR-PER-10 | Low; credentials held under other names are not known to the runtime (PRD A-24) |
 | T-I-08 | AST-01, diagnostics location | The per-user data area sits inside a repository (for example a tracked profile directory), so debug output becomes committable | Information disclosure | C-23 checks the resolved location is outside the workspace, the install root and any version-controlled directory; otherwise debug output stays off and one warning is emitted | FR-SEC-05, NFR-SEC-01 | Low |
 | T-D-01 | TB-2 to TB-3 | A hung helper script, discovery call or evaluator blocks the request | Denial of service | C-14 timeout on every launch; C-13 30 s default | FR-SEC-03, FR-SEC-04, NFR-REL-04 | Low; source 02 F-21, F-30, F-44 |
 | T-D-02 | TB-4 | A hook that outlives the host budget is killed mid-write and loses data | Denial of service | C-18 returns within 10 s (after-tool) or 5 s (before-tool); C-19 detached; atomic writes | FR-PER-09, NFR-PRF-02, NFR-REL-03 | Low; host enforcement of the budgets UNVERIFIED (02 F-10) |
 | T-D-03 | Dispatch path | Unbounded or networked discovery, or recursive workspace walks, stall dispatch | Denial of service | C-12 catalog first, local bounded sources; C-07 bounded reads (one usage page, the knowledge index, at most five lessons) | FR-MDL-04, NFR-PRF-01, FR-PER-12 | Low; hub paging UNVERIFIED (02 F-30); source 02 F-26 |
-| T-D-04 | AST-06, disk | Per-request files and logs grow without limit | Denial of service | No per-request files outside the store (C-23, C-19); diagnostics files bounded by rotation at the C-10 size bound (D-A-21); C-20 once a window is set | NFR-PRF-03, FR-PER-08 | Medium until the owner sets a retention window for the curated store (PRD RK-15); Low for the diagnostics location |
+| T-D-04 | AST-06, disk | Per-request files and logs grow without limit | Denial of service | No per-request files outside the store (C-23, C-19); diagnostics files bounded by rotation at the C-10 size bound (D-A-21); C-20 once a window is set | NFR-PRF-03, FR-PER-08 | Medium until the owner sets a retention window for the curated logs (PRD RK-15); Low for the diagnostics location |
 | T-E-01 | TB-2 to TB-3 | A second code path runs scripts directly or relaxes the trust level for a call | Elevation of privilege | C-13 is the only path; trust level immutable; static scan and spawn instrumentation (C-31, C-30) | FR-SEC-02, NFR-MNT-05 | Low; source 02 F-01 (P0), 04 B-1 |
 | T-E-02 | AST-04 | A misspelled, differently cased or empty trust level fails open | Elevation of privilege | C-13 normalizes once; unknown means strictest; exceptions deny | FR-SEC-07, NFR-SEC-01 | Low; source 02 F-27 |
 | T-E-03 | TB-2 to TB-3 | Shell interpretation or execution-policy bypass flags widen what crafted arguments can do | Elevation of privilege | C-14 argument lists only; no bypass flag passed (CG-12) | FR-SEC-04 | Low; necessity of bypass flags UNVERIFIED (02 F-21) |
@@ -1590,11 +1590,11 @@ Format: ADR-nn | Title | Status | Context | Options considered | Decision | Cons
 
 | Field | Content |
 |---|---|
-| Status | Accepted (Q8 answered by the owner, PRD A-Q8: no window set yet) |
+| Status | Accepted (Q8 answered by the owner, PRD A-Q8). Updated 2026-12-29: the owner set 30 days for transcripts |
 | Context | Curated logs and transcripts were never pruned while documentation said they should be (02 F-31, F-41) |
 | Options | (a) Pick a window now (invents a value). (b) Automatic pruning on every run once set (side effect on the hot path). (c) Pruner by explicit operation; inactive until the owner sets a window; documentation says so |
 | Decision | (c) as C-20 |
-| Consequences | Easier: no invented number; no surprise deletion. Harder: unbounded growth until the owner sets a window (PRD RK-15) |
+| Consequences | Easier: no invented number; no surprise deletion. Harder: curated logs grow until the owner sets a window (PRD RK-15) |
 | Addresses | 02 F-31, F-41; 03 Q8; FR-PER-08 |
 
 ### ADR-17 Distribution form
@@ -1765,7 +1765,7 @@ ADR count: 29.
 | DR-05 | Rubric grades are model judgement | 4-condition gate | 02 F-39; PRD RK-6 |
 | DR-06 | Two artifacts (policy text and C-10) must agree | CG-06 drift tests | ADR-01, ADR-10 |
 | DR-07 | Tier floor raises cost | Intended; no default criticality | PRD RK-10; FR-INT-03 |
-| DR-08 | Retention unset means growth | Stated openly; Q8 | PRD RK-15 |
+| DR-08 | No window for curated logs means growth | Stated openly; Q8 | PRD RK-15 |
 | DR-09 | Lessons come from one implementation whose tests never ran | Every lesson pinned by a test (section 11.3) | 07; PRD RK-14 |
 | DR-10 | Windows leg exposes latent failures on first run | Fix or link an issue; never hide | PRD RK-8 |
 | DR-11 | Interpreter or runner hijack through the search path | Now covered by FR-SEC-11: configured trusted location (ADR-23), decoy test CG-20; formerly DQ-2 | PRD RK-19, A-20; T-T-08, T-E-09 |
@@ -1814,7 +1814,7 @@ Coverage check: F-01 to F-44 each appear in this table (F-01 to F-44 inclusive, 
 | Q5 | Tracked build archive intended (answered) | No tracked archive (PRD A-Q5) | CG-08 exempts the documented archive; FR-PKG-01 form changes |
 | Q6 | Extra deployment helpers | Not applicable: one packager (ADR-06) | None |
 | Q7 | Required agent-file case in VS Code (answered) | No rename; case-insensitive lookup (PRD A-Q7) | A rename becomes possible; C-27 member name updated |
-| Q8 | Retention window (answered: none set yet) | Inactive, stated openly (PRD A-Q8); ADR-16 | C-20 prunes by the window |
+| Q8 | Retention window (answered: 30 days for transcripts; none for curated logs) | Curated logs inactive, stated openly (PRD A-Q8); ADR-16 | C-20 prunes by the window |
 | Q9 | Frozen executable supported (answered) | Interpreter-based primary (PRD A-Q9); ADR-14 | CG-16 required; frozen child-launch handling in C-14 |
 | Q10 | Package distribution supported (answered) | Archive only (PRD A-Q10); ADR-17 | C-26 emits metadata; CG-18 active |
 | Q11 | Aggregate dispatch status semantics (answered) | Derived from results (PRD A-Q11); ADR-15 | C-06 derivation rule changes |

@@ -54,7 +54,7 @@ If discovery fails, switch to `strict-deterministic` mode for that cycle.
 
 Adaptive mode ranks models by how often their work passed, for the same task type.
 
-Source: the `Dispatches` lines in `.wiki/orchestrator/Behavior-Log.md` (format in `rules/Logging.Policy.md`), from the entries of the last 14 days, at most the newest 100 entries. Read the log once, before choosing a model.
+Source: the `Dispatches` lines in the monthly `.wiki/orchestrator/Behavior-Log-YYYY-MM.md` files (format in `rules/Logging.Policy.md`), from the entries of the last 14 days, at most the newest 100 entries. Always read both the current and the previous month's file, where they exist, before applying these limits; also read an older log file without a month in its name if it has entries from the last 14 days. Read each file once, before choosing a model.
 
 Counting, per `selected_model` and `task_type`:
 

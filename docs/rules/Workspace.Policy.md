@@ -5,7 +5,7 @@ Purpose: Document workspace initialization, runbook persistence, and scaffold be
 Key points:
 
 - `.wiki/orchestrator/Runbook.md` is the canonical store for persisted mode and checkpoint entries.
-- Workspace scaffold steps: verify `AGENTS.md`, create `.wiki/orchestrator/` files from [Scaffold Content](#scaffold-content) when missing, and append a short scaffold summary to `Project-Context-Log.md`.
+- Workspace scaffold steps: verify `AGENTS.md`, create `.wiki/orchestrator/` files from [Scaffold Content](#scaffold-content) when missing, and append a short scaffold summary to the current month's `Project-Context-Log` file.
 - Do not overwrite an existing target file.
 - Some clients skip `AGENTS.md` when their own instruction file exists (Claude Code does when it finds a `CLAUDE.md`). If a `CLAUDE.md` exists in the workspace, its `.claude/` folder or a parent folder and does not include `@AGENTS.md`, suggest adding that line. Do not edit the file without the user's approval, and do not create one.
 
@@ -36,7 +36,7 @@ pseudocode_workspace_init_and_scaffold: |
 		if not force and already_initialized_this_session():
 			return {status: 'skipped', reason: 'already initialized'}
 
-		required_files = [ 'AGENTS.md', '.wiki/orchestrator/Home.md', '.wiki/orchestrator/Project-Context-Log.md', '.wiki/orchestrator/Behavior-Log.md', '.wiki/orchestrator/Skill-Usage-Log.md', '.wiki/orchestrator/Behavior-Patterns.md', '.wiki/orchestrator/Learning-Backlog.md', '.wiki/orchestrator/Runbook.md', '.wiki/orchestrator/knowledge/Index.md', '.wiki/orchestrator/knowledge/Glossary.md' ]
+		required_files = [ 'AGENTS.md', '.wiki/orchestrator/Home.md', '.wiki/orchestrator/Project-Context-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Behavior-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Skill-Usage-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Behavior-Patterns.md', '.wiki/orchestrator/Learning-Backlog.md', '.wiki/orchestrator/Runbook.md', '.wiki/orchestrator/knowledge/Index.md', '.wiki/orchestrator/knowledge/Glossary.md' ]
 		created = []
 		present = []
 
@@ -44,7 +44,7 @@ pseudocode_workspace_init_and_scaffold: |
 			if file_exists(path):
 				present.append(path)
 			else:
-				content = scaffold_content_for(path)
+				content = scaffold_content_for(path)  # a monthly file uses its YYYY-MM scaffold
 				if content:
 					write_file(path, content)
 					created.append(path)
@@ -52,7 +52,7 @@ pseudocode_workspace_init_and_scaffold: |
 					log_blocker('missing_scaffold_content', path)
 					return {status: 'blocked', missing_scaffold_content: path}
 
-		# Append scaffold summary to Project-Context-Log.md
+		# Append scaffold summary to this month's Project-Context-Log
 		append_project_context_log({created: created, present: present, ts_utc: now_utc()})
 
 		return {status: 'done', created: created, present: present}
@@ -157,9 +157,11 @@ This wiki tracks subagent behavior, recurring patterns, and orchestrator self-im
 
 ## Pages
 
-- [Project-Context-Log](Project-Context-Log.md)
-- [Behavior-Log](Behavior-Log.md)
-- [Skill-Usage-Log](Skill-Usage-Log.md)
+The context, behavior and skill-usage logs are one file per month (`YYYY-MM`).
+
+- `Project-Context-Log-YYYY-MM.md`
+- `Behavior-Log-YYYY-MM.md`
+- `Skill-Usage-Log-YYYY-MM.md`
 - [Behavior-Patterns](Behavior-Patterns.md)
 - [Learning-Backlog](Learning-Backlog.md)
 - [Runbook](Runbook.md)
@@ -173,26 +175,26 @@ Lessons are one file each in `knowledge/lessons/`; the index lists them.
 
 ## Operating Cycle
 
-0. Read [Project-Context-Log](Project-Context-Log.md) at day start and capture a short Today Context summary.
+0. Read `Project-Context-Log-YYYY-MM.md` at day start and capture a short Today Context summary.
 1. Dispatch subagent and evaluate output.
-2. Append observation to [Behavior-Log](Behavior-Log.md).
-3. Append skills used and reuse notes to [Skill-Usage-Log](Skill-Usage-Log.md).
+2. Append observation to `Behavior-Log-YYYY-MM.md`.
+3. Append skills used and reuse notes to `Skill-Usage-Log-YYYY-MM.md`.
 4. Extract recurring issues to [Behavior-Patterns](Behavior-Patterns.md).
 5. Add actionable fixes to [Learning-Backlog](Learning-Backlog.md).
 6. Apply one safe policy improvement and document in [Runbook](Runbook.md).
-7. Append short execution context to [Project-Context-Log](Project-Context-Log.md).
+7. Append short execution context to `Project-Context-Log-YYYY-MM.md`.
 8. Every 10 new observations, update the lessons; consult them before dispatching.
 
 ## Cadence
 
-- Once per day before first task: review [Project-Context-Log](Project-Context-Log.md), [Learning-Backlog](Learning-Backlog.md), and latest [Runbook](Runbook.md) checkpoint.
-- Every 10 new observations in [Behavior-Log](Behavior-Log.md): run pattern compaction in [Behavior-Patterns](Behavior-Patterns.md).
-- Every 15 new entries in [Skill-Usage-Log](Skill-Usage-Log.md): summarize high-value skill combinations in [Behavior-Patterns](Behavior-Patterns.md).
+- Once per day before first task: review `Project-Context-Log-YYYY-MM.md`, [Learning-Backlog](Learning-Backlog.md), and latest [Runbook](Runbook.md) checkpoint.
+- Every 10 new observations in `Behavior-Log-YYYY-MM.md`: run pattern compaction in [Behavior-Patterns](Behavior-Patterns.md).
+- Every 15 new entries in `Skill-Usage-Log-YYYY-MM.md`: summarize high-value skill combinations in [Behavior-Patterns](Behavior-Patterns.md).
 - Every 7 days: triage [Learning-Backlog](Learning-Backlog.md) priorities and statuses.
 - After each triage: add a checkpoint in [Runbook](Runbook.md) with what changed.
 ~~~~
 
-### Scaffold: `.wiki/orchestrator/Project-Context-Log.md`
+### Scaffold: `.wiki/orchestrator/Project-Context-Log-YYYY-MM.md`
 
 ~~~~markdown
 # Project Context Log
@@ -223,7 +225,7 @@ Rules:
 - No secrets or sensitive data.
 ~~~~
 
-### Scaffold: `.wiki/orchestrator/Behavior-Log.md`
+### Scaffold: `.wiki/orchestrator/Behavior-Log-YYYY-MM.md`
 
 ~~~~markdown
 # Behavior Log
@@ -238,7 +240,7 @@ Use that format to append structured behavior observations to this file.
 ---
 ~~~~
 
-### Scaffold: `.wiki/orchestrator/Skill-Usage-Log.md`
+### Scaffold: `.wiki/orchestrator/Skill-Usage-Log-YYYY-MM.md`
 
 ~~~~markdown
 # Skill Usage Log

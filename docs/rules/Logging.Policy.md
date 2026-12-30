@@ -22,7 +22,15 @@ Trust and privacy:
 - A change to a rule, model tier floor, acceptance gate or trust setting needs the user's approval, whatever the evidence.
 - Only a verified result (test, build, review or user confirmation) justifies a change. Your own verdict alone does not.
 - Keep `.wiki/orchestrator/` out of version control: its `.gitignore` must contain the line `*`; add the file or the line if missing.
-- Retention is not active. Nothing is deleted automatically.
+- Transcripts, attachments and screenshots are deleted after 30 days (see Files and Retention). Nothing else is deleted automatically.
+
+Files and Retention (paths are under `.wiki/orchestrator/`):
+
+- `Behavior-Log.md`, `Skill-Usage-Log.md` and `Project-Context-Log.md` are kept as one file per UTC month, such as `Behavior-Log-2026-12.md`. Wherever a rule names one of the three, it means these monthly files.
+- Append to the file for the entry's month. When it is missing, create it from its scaffold in `rules/Workspace.Policy.md`.
+- Read the newest month first, and open an older month only when the entries needed go back that far. A file without a month in its name, from before this rule, is the oldest: read it in the same way and do not append to it.
+- Save every transcript, attachment and screenshot in `transcripts/`, with a name that starts with its UTC date: `YYYYMMDD-<cycle id>-<short name>`.
+- At the start of the first cycle of each session, delete the files in `transcripts/` whose name date is more than 30 days old. Delete only regular files directly in that folder whose names start with such a date; never follow a link out of it. When any were deleted, add one line with the number to `Project-Context-Log.md`.
 
 Levels:
 
@@ -148,7 +156,7 @@ Append entries at the end of the target file in `.wiki/orchestrator/`, preservin
 - Likely Cause:
 - Proposed Policy Change:
 - Status: candidate | applied | rolled_back
-- Evidence: [Behavior-Log](Behavior-Log.md#OBS-YYYYMMDD-XXX)
+- Evidence: [Behavior-Log](Behavior-Log-YYYY-MM.md#OBS-YYYYMMDD-XXX)
 ```
 
 ### Entry format: `Learning-Backlog.md`
@@ -180,7 +188,7 @@ Append entries at the end of the target file in `.wiki/orchestrator/`, preservin
   - Blockers/Risks:
   - Next Action:
 - Routing/Policy Changes: mode_change=<yes|no> | override=<yes|no> | fallback=<yes|no>
-- Related: [Behavior-Log](Behavior-Log.md#OBS-YYYYMMDD-XXX), [Learning-Backlog](Learning-Backlog.md#LRN-YYYYMMDD-XXX), [Runbook](Runbook.md#CHG-YYYYMMDD-XXX)
+- Related: [Behavior-Log](Behavior-Log-YYYY-MM.md#OBS-YYYYMMDD-XXX), [Learning-Backlog](Learning-Backlog.md#LRN-YYYYMMDD-XXX), [Runbook](Runbook.md#CHG-YYYYMMDD-XXX)
 ```
 
 ### Entry format: `Runbook.md`
