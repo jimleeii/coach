@@ -301,14 +301,14 @@ State and logging requirements:
 
 Use one canonical state record so routing mode is deterministic across cycles.
 
-- Canonical store: `.wiki/orchestrator/Runbook.md` latest checkpoint entry.
+- Canonical store: the latest `.wiki/orchestrator/Runbook.md` checkpoint that sets `persistent_mode`. Skip entries that do not set it, such as knowledge-refresh lines, change records and command notes.
 - Required persisted keys:
   - `persistent_mode`
   - `updated_at_utc`
 - Precedence order when values conflict:
 
  1. Current-request explicit user control phrase
- 2. Persisted state from latest runbook checkpoint
+ 2. Persisted state from the latest runbook checkpoint that sets `persistent_mode`
  3. Default mode (`adaptive-score-based`)
 
 - `for this run` controls never update persisted mode.
