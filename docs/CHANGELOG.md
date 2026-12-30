@@ -4,6 +4,8 @@ This file keeps the drafting history of the two documents in this folder. Neithe
 
 ## v2.0 draft (2026-12-29), not yet owner-confirmed
 
+- Owner request (2026-12-29): rules/ now carries each task to completion. Workflow.Policy adds the completion loop and `.wiki/orchestrator/Progress.md`; the 3-cycle limit applies to each progress item instead of the whole task. PRD FR-DSP-05 and A-18 and the SAD still state the per-task limit.
+
 Owner request: support all AI coding clients, allow new subagent roles, discover skills and match them to subagents.
 
 - Added FR-HST-01 to 07, FR-ROL-01 to 07, FR-SKL-09 to 15, FR-SEC-12 to 14, NFR-POR-06 (131 requirements), assumptions A-25 to A-34, risks RK-20 to RK-23, questions OQ-7 to OQ-13, Appendix B, SAD section 5.5, C-33 to C-37, ADR-25 to ADR-29, CG-22 to CG-25.

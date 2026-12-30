@@ -59,6 +59,26 @@ Give the paths under `.orchestrator/rules/`, or under the folder where the Orche
 - If no reviewer is available, mark the work `blocked`. This includes a client without subagents, because a review in the author's session is not a separate invocation.
 - Implementation work is never classified as Direct Response.
 
+### Completion loop and progress file
+
+A task is not finished until every item of it is verified done. This applies to every dispatched task; a direct response needs no progress file.
+
+**Plan.** Before the first dispatch, write the task to `.wiki/orchestrator/Progress.md` in the format of its scaffold in `rules/Workspace.Policy.md`, creating the file when missing. Break the task into items small enough for one subagent invocation. Give each item an acceptance check, and name the items it depends on. Every requirement and acceptance criterion of the `Normalized Task Prompt` belongs to at least one item. Never write secrets or personal data into the file.
+
+**Loop.** Take the next `todo` item whose dependencies are `done`, dispatch it, check it and update the file at once. Repeat until no such item is left. A finished cycle, a failed item, a long session or a progress report is not a reason to end the turn while such an item remains.
+
+**Item states.** `todo`, `in_progress`, `done`, `blocked`. An item is `done` only when its acceptance check was run or observed and passed, it met its contract and, for implementation, the code review did not say `do-not-ship`. Record that evidence on the item. A claim without evidence does not count.
+
+**Limits apply to each item.** An item gets `max_orchestration_cycles` cycles. When it has used them all, split it once into smaller items that start new counts; an item made by a split is not split again. Otherwise mark it `blocked`.
+
+**Blocked items.** Record the reason and what would unblock it, then continue with every item that does not depend on it. Stop to ask the user only for what you cannot settle yourself: a required confirmation (`rules/Trust.Boundary.md`), missing information or access that changes the result, or an independent review that the client cannot provide. Ask after the other ready items are finished.
+
+**Final check.** When no `todo` item is left, compare the result with the original request, not only with the list. Add an item for each gap and continue the loop.
+
+**Report.** End every turn on a task with the count of items done out of the total, the blocked items with what each needs, and the next step. Call the task complete only when every item is `done` and the final check found no gap.
+
+**Resume.** At session start, read `.wiki/orchestrator/Progress.md`. When a task has items that are not `done`, tell the user its status before other work. Continue it when the user asks, starting by checking any `in_progress` item against the files.
+
 ### Common workflows
 
 Architecture → Implementation → Review is the preferred sequential flow. Parallelization is allowed only when safe and independent.

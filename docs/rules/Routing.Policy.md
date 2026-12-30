@@ -14,7 +14,7 @@ Centralize the Orchestrator routing rules so changes do not require editing the 
 - Retry and escalation:
   - Re-run discovery once on a blocked selection.
   - Retry selection once; if still blocked, produce `blocked` with recommended override.
-- Respect `max_orchestration_cycles` (default 3) to avoid infinite loops.
+- Respect `max_orchestration_cycles` (default 3) for each progress item to avoid infinite loops (see Completion loop in `Workflow.Policy.md`).
 
 ### Skill selection
 

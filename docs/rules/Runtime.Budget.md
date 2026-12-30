@@ -30,10 +30,12 @@ orchestrator_runtime:
 
 ## Behavior when limits are hit
 
+A limit that marks work `blocked` blocks the affected progress item, not the whole task: continue the other ready items (Completion loop in `Workflow.Policy.md`).
+
 - If `max_dispatch_depth` is exceeded: stop further dispatching and mark the workflow `blocked` with a clear reason and suggested user actions.
 - If `max_retries` is exceeded for a subagent: escalate to human operator or surface explicit `blocked` status depending on criticality.
 - If `max_parallel_agents` would be exceeded: queue lower-priority tracks or degrade to sequential execution.
-- If `max_context_growth_chars` is reached: trim least-recent, low-salience context items and log the trimming action; if trimming is insufficient, mark as `blocked` and request user guidance.
+- If `max_context_growth_chars` is reached: update `Progress.md`, then trim least-recent, low-salience context items and log the trimming action; if trimming is insufficient, mark as `blocked` and request user guidance.
 - If any absolute cap (`max_total_active_agents`) is reached: refuse new dispatches until active agents complete; surface a wait/queue message.
 
 ## Overrides and audit

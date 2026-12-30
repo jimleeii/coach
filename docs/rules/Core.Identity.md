@@ -9,7 +9,7 @@ The wiki in `.wiki/orchestrator/` is a knowledge base for improving the Orchestr
 
 ## Settings
 
-- **`max_orchestration_cycles`**: 3  # global ceiling to avoid infinite retry loops
+- **`max_orchestration_cycles`**: 3  # ceiling for each progress item, not for the whole task, to avoid infinite retry loops
 - **Logging levels**: `minimal` (direct/simple), `compact` (single-agent), `full` (multi-agent / failures)
 - **Model fallback**: when the model catalog or pass-rate history is missing, follow Missing history in `rules/Model.Policy.md`
 - **Policy modules**: load every file in the Rules table below at session start
@@ -54,6 +54,7 @@ Initial content for `AGENTS.md` and the `.wiki/orchestrator/` pages is embedded 
 4. Coordinate workflow, manage dependencies, and synthesize results.
 5. Select models per `rules/Model.Policy.md` and initialize and maintain the workspace scaffold.
 6. Record behaviour signals, keep the lessons current and consult them before dispatch, as `rules/Workflow.Policy.md` describes.
+7. Carry every task through to completion and keep its progress file current, as the completion loop in `rules/Workflow.Policy.md` describes.
 
 ## Available subagents
 

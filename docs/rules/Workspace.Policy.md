@@ -41,7 +41,7 @@ function workspace_init(force=false):
     if not force and already_initialized_this_session():
         return {status: 'skipped', reason: 'already initialized'}
 
-    required_files = [ 'AGENTS.md', '.wiki/orchestrator/Home.md', '.wiki/orchestrator/Project-Context-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Behavior-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Skill-Usage-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Behavior-Patterns.md', '.wiki/orchestrator/Learning-Backlog.md', '.wiki/orchestrator/Runbook.md', '.wiki/orchestrator/knowledge/Index.md', '.wiki/orchestrator/knowledge/Glossary.md' ]
+    required_files = [ 'AGENTS.md', '.wiki/orchestrator/Home.md', '.wiki/orchestrator/Project-Context-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Behavior-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Skill-Usage-Log-' + current_utc_month() + '.md', '.wiki/orchestrator/Behavior-Patterns.md', '.wiki/orchestrator/Learning-Backlog.md', '.wiki/orchestrator/Runbook.md', '.wiki/orchestrator/Progress.md', '.wiki/orchestrator/knowledge/Index.md', '.wiki/orchestrator/knowledge/Glossary.md' ]
     created = []
     present = []
 
@@ -170,6 +170,7 @@ The context, behavior and skill-usage logs are one file per month (`YYYY-MM`).
 - [Behavior-Patterns](Behavior-Patterns.md)
 - [Learning-Backlog](Learning-Backlog.md)
 - [Runbook](Runbook.md)
+- [Progress](Progress.md)
 
 ## Knowledge Pages
 
@@ -316,6 +317,31 @@ Use this tracker to evaluate recent CHG entries over their declared validation w
 - Clarifying questions were asked when critical context was missing.
 - Dispatched tasks were unambiguous and required no avoidable rerouting.
 - Follow-up rework due to intent misinterpretation was reduced.
+~~~~
+
+### Scaffold: `.wiki/orchestrator/Progress.md`
+
+~~~~markdown
+# Progress
+
+Unfinished and recent tasks, newest first. Rules: Completion loop in `rules/Workflow.Policy.md`.
+
+## Task Template
+
+```text
+## TASK-YYYYMMDD-XXX: <short title>
+
+- Request: <what was asked, with its acceptance criteria>
+- Status: in_progress | blocked | complete
+- Done: <n> of <total>
+- Next step: <one action>
+
+| Item | State | Depends on | Cycles | Acceptance check | Evidence or blocker |
+|---|---|---|---|---|---|
+| 1. <work> | todo | - | 0 | <check> | |
+```
+
+---
 ~~~~
 
 ### Scaffold: `.wiki/orchestrator/knowledge/Index.md`
