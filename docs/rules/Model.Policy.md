@@ -7,7 +7,7 @@ Encapsulate model discovery, pass-rate ranking, and deterministic fallback behav
 
 ## Enforcement labels
 
-- **Runtime-enforced**: model precedence and the minimum tier.
+- **Mandatory gate**: model precedence and the minimum tier. No runtime enforces them yet, so you apply them yourself. Do not report them as enforced.
 - **Model guidance**: everything else in this file, including pass-rate ranking. No runtime computes pass rates; you count them from the behavior log.
 
 ## Essentials
@@ -347,7 +347,7 @@ function resolveModelForSubagent(spawnPayload, roleManifest, parentContext) {
 
 - Add an optional `model` parameter to the client's subagent call. If the client's tooling cannot be changed, pass `model` in the context handed to the subagent as a temporary measure, and treat it as a request the client may ignore.
 - Ensure the orchestrator performs `whyNotAllowed()` checks: existence in catalog, capability_tier, required tool support, and criticality enforcement before accepting an override.
-- Update tests to verify: explicit override honored; override blocked by policy falls back to the next level; no override uses the role manifest, then the selected model; no allowed candidate returns `blocked`.
+- A runtime that enforces these gates needs tests that verify: explicit override honored; override blocked by policy falls back to the next level; no override uses the role manifest, then the selected model; no allowed candidate returns `blocked`.
 
 ## Clients that cannot select or report a model
 

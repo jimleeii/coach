@@ -71,7 +71,7 @@ The allowlist decides. A trusted root may sit under a home directory (a reposito
 When `run_script(path)` is invoked:
 
 1. **Read the trust mode** once: trim and lower-case it. Any unknown, empty, or misspelled value means the strictest mode, `strict-no-symlinks`.
-2. **Take the trusted roots** from explicit configuration (`ORCHESTRATOR_REPO_ROOT`), the package root, and the workspace. Never derive a root from the script's own path or its enclosing repository.
+2. **Take the trusted roots** from explicit configuration (`ORCHESTRATOR_REPO_ROOT`) and the package root. The workspace is not a trusted root unless the configuration names it, because a cloned repository controls what is in it. Never derive a root from the script's own path or its enclosing repository.
 3. **Normalize** the path: resolve `.`, `..`, and links to an absolute canonical form.
 4. **Check the allowlist**: permit only if the resolved path is inside `skills/`, `scripts/`, or `test-scripts/` of a trusted root.
 5. **Links**: in `strict-no-symlinks`, reject any path that passes through a link. The PowerShell pattern rejects links in every mode, because Windows PowerShell cannot resolve link targets reliably.
@@ -98,7 +98,7 @@ def trust_mode() -> str:
 def validate_script_path(
     script_path: str, roots: list[Path], skill_name: str | None = None
 ) -> tuple[bool, str]:
-    """roots: configured, package, and workspace roots. Never derived from script_path."""
+    """roots: configured and package roots. Never derived from script_path."""
     try:
         given = Path(script_path).absolute()
         resolved = given.resolve(strict=True)
@@ -128,8 +128,17 @@ def validate_script_path(
 function Test-ScriptPath {
     param (
         [string]$ScriptPath,
-        [string[]]$Roots  # configured, package, and workspace roots; never derived from $ScriptPath
+        [string[]]$Roots,  # configured and package roots; never derived from $ScriptPath
+        [string]$SkillName  # pass it for run_skill_script()
     )
+
+    $Folders = "skills", "scripts", "test-scripts"
+    if ($PSBoundParameters.ContainsKey("SkillName")) {
+        if ($SkillName -in "", ".", ".." -or $SkillName -match '[\\/:]') {
+            return @{ Valid = $false; Reason = "Skill name is not a single path component: $SkillName" }
+        }
+        $Folders = @(Join-Path "skills" $SkillName)
+    }
 
     $Mode = "$env:ORCHESTRATOR_TRUST_MODE".Trim().ToLowerInvariant()
     if (-not $env:ORCHESTRATOR_TRUST_MODE) { $Mode = "strict" }
@@ -150,7 +159,7 @@ function Test-ScriptPath {
 
     $Sep = [IO.Path]::DirectorySeparatorChar
     foreach ($Root in $Roots) {
-        foreach ($Name in "skills", "scripts", "test-scripts") {
+        foreach ($Name in $Folders) {
             $Dir = [IO.Path]::GetFullPath((Join-Path $Root $Name)) + $Sep
             if ($Item.FullName.StartsWith($Dir, [StringComparison]::OrdinalIgnoreCase)) {
                 return @{ Valid = $true; Reason = "" }
@@ -166,7 +175,7 @@ function Test-ScriptPath {
 
 ### Environment variables
 
-- `ORCHESTRATOR_REPO_ROOT`: Explicit trusted root, in addition to the package root and the workspace
+- `ORCHESTRATOR_REPO_ROOT`: Explicit trusted root, in addition to the package root
 - `ORCHESTRATOR_TRUST_MODE`: Optional explicit mode control, case-insensitive:
   - `"strict"` (default when unset): Enforce allowlist rigorously
   - `"strict-no-symlinks"`: Strict + reject links; also used for any unrecognised value
@@ -210,6 +219,7 @@ Tests MUST validate:
 7. ✓ Symlink resolution behavior is as documented (if strict-no-symlinks mode is implemented)
 8. ✓ An unknown or empty trust mode blocks a script outside the allowlist
 9. ✓ A script in an unrelated repository is rejected
+10. ✓ A script in the workspace's `scripts/` folder is rejected unless the workspace is a configured root
 
 ## Rollout
 
@@ -217,7 +227,7 @@ Tests MUST validate:
 
 ## Backwards compatibility
 
-- Existing uses of `run_skill_script()` and `run_script()` within `skills/`, `scripts/`, and `test-scripts/` require **no changes**.
+- Calls within `skills/`, `scripts/`, and `test-scripts/` of the package root require **no changes**. To run scripts from those folders of a workspace, set `ORCHESTRATOR_REPO_ROOT` to it.
 - Legacy calls from outside those directories will see warnings in `permissive` mode or failures in `strict` mode.
 
 ## Related policies

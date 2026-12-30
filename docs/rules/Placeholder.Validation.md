@@ -38,6 +38,8 @@ Templates use the following token formats, which **must** be resolved before app
 
 **Adopted Strategy**: Universal unresolved-token checks for all append-capable commands.
 
+No script runs this check yet, so you apply it yourself before writing. It is not enforced; the code below is a reference for a future implementation.
+
 When user-supplied content is about to be appended to wiki logs:
 
 1. **Scan** for token patterns matching `${...}`, `{{...}}`, `{...}`, `[...]` with common placeholder names

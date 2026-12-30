@@ -28,7 +28,7 @@ This section is the entry point for a team starting from the documents in this f
 |---|---|---|
 | 1. Read | PRD-SRS sections 1, 4, 5 and 8, then this document's sections 4, 5.3 and 9.5. Analysis citations ("02 F-01") are provenance; look them up in PRD Appendix A only when the reason for a requirement matters | PRD-SRS; this document |
 | 2. Language | The runtime is Python (D-A-2). The minimum version is Python 3.12 (owner decision, 2026-12-24): the R0 CI gates of step 4 test on it from the start, and the package definition (C-26) records it when FR-PKG-02 lands in R2 | D-A-2; PRD D-2 |
-| 3. Build R0 first | R0 is the secure foundation and hermetic harness: FR-SEC-01, FR-SEC-02, FR-SEC-03, FR-SEC-05 to FR-SEC-08, FR-PKG-01, FR-CLI-01, NFR-SEC-01 (trust-check stage), NFR-PRF-03, NFR-MNT-03, NFR-MNT-05. The P0 requirements are all in R0 | PRD §8 |
+| 3. Build R0 first | R0 is the secure foundation and hermetic harness: FR-SEC-01, FR-SEC-02, FR-SEC-03, FR-SEC-05 to FR-SEC-08, FR-PKG-01, FR-CLI-01, NFR-SEC-01 (trust-check stage), NFR-PRF-03, NFR-MNT-03, NFR-MNT-05. The P0 requirements are all in R0 except FR-SEC-12 to FR-SEC-14, which gate R4 | PRD §8 |
 | 4. First CI gates | Turn on with R0: CG-01 error-class lint, CG-02 tests, CG-03 hermeticity, CG-04 P0 regression set, CG-08 no tracked build artifacts, CG-12 launch scan. CG-01, CG-02 and CG-12 are enabled early as foundation gates, ahead of the releases of their source requirements (NFR-MNT-04 in R2; FR-SEC-04 and NFR-REL-04 in R1). Add the others as their requirements land (section 9.5 names the requirement of each gate) | Section 9.5 |
 | 5. Owner decisions before R1 | None outstanding. The owner answered OQ-1 (A-OQ1), OQ-2 (A-OQ2), OQ-5 (host invokes; A-17, D-A-1), Q4 (A-Q4, metadata-only skill index) and Q12 (A-Q12, no adaptive scoring) on 2026-12-24. OQ-3, OQ-4 and OQ-6 were answered the same day by confirming PRD A-1, A-4 and A-11. Only Q6 (informational) and the design questions DQ-3 and DQ-5 remain; none blocks R0 or R1 (DQ-5 is designed with the restrictive default) | PRD §9.1; section 12 |
 | 6. Release | Each release passes every applicable CI gate and the manual release checklist | Section 9.7 |
@@ -78,7 +78,7 @@ Stakeholders and personas are defined in PRD §2 (S-1 to S-10) and are not repea
 |---|---|---|---|
 | PRD C-1 | Host platforms are AI coding clients with an adapter | PRD §7.1; 01 §1 | Client knowledge is confined to C-33 (ADR-25) |
 | PRD C-4 | Helper-script timeout 30 s | PRD §7.1; 03 R-03 | Single default in Shared Policy Values, applied by the launcher (C-14) |
-| PRD C-5 | At most 3 orchestration cycles per task | PRD §7.1; 01 §3.2 | Budget check in the Dispatch Engine (C-06) |
+| PRD C-5 | At most 3 orchestration cycles per progress item | PRD §7.1; 01 §3.2 | Budget check in the Dispatch Engine (C-06) |
 | PRD C-6 | Only enabled registry roles are callable | PRD §7.1; 01 §2 | Targets come from the C-34 registry snapshot |
 | PRD C-7 | Policy is markdown with a thin runtime; hard guarantees live in the runtime | PRD §7.1; 06 G-10, 06 G-1 | ADR-01 |
 | PRD C-8 | Score bands 60 and 80, no artifact at 0 for a pass; weekly duplicate ratio target below 5% | PRD §7.1; rules/Quality.Policy | Defined once in C-10; ratio computed by C-16 |
@@ -92,7 +92,7 @@ Stakeholders and personas are defined in PRD §2 (S-1 to S-10) and are not repea
 |---|---|---|
 | OC-1 | Single owner and maintainer answers open questions and accepts releases | 06 §1.1 (maturity row); PRD S-1 |
 | OC-2 | No unjustified dependencies; roles are data, not code | PRD PNG-2; FR-ROL-05 |
-| OC-3 | Policy values are inherited unless the owner decides otherwise (four classes, 3 cycles, bands 60 and 80, tier floors) | PRD PNG-3; 03 NG3 |
+| OC-3 | Policy values are inherited unless the owner decides otherwise (four classes, 3 cycles per progress item, bands 60 and 80, tier floors) | PRD PNG-3; 03 NG3 |
 | OC-4 | Not a port of the earlier implementation; no graph engine, no standard-tracing adoption, no durable run state, no hosted deployment | PRD PNG-1, PNG-8 to PNG-11; 06 §3 I-1 to I-4 |
 | OC-5 | No redaction engine; exposure closed by removing paths | PRD PNG-5; 03 NG5 |
 | OC-6 | No adaptive model scoring implementation | PRD PNG-6; 03 NG6 |
@@ -328,7 +328,7 @@ Initialization (FR-PER-14). C-04 calls C-21 for the initialize operation and bef
 | C-03 | Subagent Role Definitions | Role manifests of the built-in roles (generated per client by C-33), with definitions with explicit tool allow-lists and the handoff contract they must return. The allow-lists are declared and their presence is checked (CG-21); they are not an enforcement mechanism (FR-SEC-10, section 8.3) | Host agent-file convention | FR-SEC-10, FR-CTR-01, FR-DSP-07, NFR-POR-05 |
 | C-04 | Command Gateway | The single command-line program. Operations: request (plan and complete phases, D-A-3), initialize workspace, refresh catalog, score, install (C-28, D-A-19), plus the extended entry points of FR-CLI-05 (PRD A-19): generate index, prune, telemetry summary. Calls C-21 before the first write of a plan phase. Writes the checkpoint itself when a cycle completes (FR-PER-20), and at every plan phase and initialization asks C-32 for cycles older than the catch-up age with no checkpoint and records each as incomplete through C-15 (FR-PER-21). Maps component outcomes to the result document and exit statuses: rejected ticket and rejected record as distinct statuses; persistence skipped; a duplicate outcome from C-15 recorded as a cycle metric through C-16. Writes exactly one JSON document to standard output, UTF-8; diagnostics to C-23 | Argument list in; one JSON document out; exit status classes (D-A-8) | FR-CLI-01, FR-CLI-02, FR-CLI-03, FR-CLI-04, FR-CLI-05, FR-INT-01, FR-DSP-12, FR-PER-02, FR-PER-04, FR-PER-11, FR-PER-20, FR-PER-21, NFR-OBS-02, NFR-POR-04 |
 | C-05 | Intake Normalizer | Validates the normalized task record supplied by the agent (normalized prompt present; criticality P0 to P3 carried unchanged, absent stays absent, any other value rejected); records clarifying questions against the task in C-32, at most 3 per task across all plan calls; refuses a plan while a recorded question is unanswered; records the complex-feature flag and its reason (model judgement against PRD A-OQ1); mints the task key on the first plan of a task and returns it; later plans must present it | Called by C-04 plan phase; uses C-32 | FR-INT-01, FR-INT-02, FR-INT-03, FR-DSP-08 |
-| C-06 | Dispatch Engine | Validates the proposed dispatch class against the single class table and precedence; checks required record fields and declared targets; enforces the 3-cycle budget from the cycle count in C-32 (every work ticket counts one cycle, whether it is a first attempt, a retry to the same or another subagent, or an escalation; challenger-review and reconcile tickets count none; PRD A-18); applies the shared escalation criteria and records the escalation count (refusal of a second escalation and in-budget counting per PRD A-18); issues single-use tickets at plan and validates them at completion (section 6.1, D-A-18); for criticality P0 and P1 work targeting a design role, withholds acceptance until one challenger-review ticket and exactly one reconcile ticket have completed, and rejects a review submitted under the author's ticket (section 6.2, D-A-17); hard stop on work flagged as a complex feature (PRD A-OQ1); holds every implement result until a review by another role completes (FR-DSP-13); allows one retry per subagent task and at most 2 parallel tickets; ranks concurrent results; derives aggregate status | Called by C-04; uses C-10, C-11, C-07, C-13, C-32 | FR-DSP-01, FR-DSP-02, FR-DSP-03, FR-DSP-04, FR-DSP-05, FR-DSP-06, FR-DSP-07, FR-DSP-08, FR-DSP-09, FR-DSP-10, FR-DSP-12, FR-DSP-13, FR-DSP-14, FR-DSP-15 |
+| C-06 | Dispatch Engine | Validates the proposed dispatch class against the single class table and precedence; checks required record fields and declared targets; enforces the 3-cycle budget per progress item, and the single split, from the item's cycle count in C-32 (every work ticket counts one cycle, whether it is a first attempt, a retry to the same or another subagent, or an escalation; challenger-review and reconcile tickets count none; PRD A-18); applies the shared escalation criteria and records the escalation count (refusal of a second escalation and in-budget counting per PRD A-18); issues single-use tickets at plan and validates them at completion (section 6.1, D-A-18); for criticality P0 and P1 work targeting a design role, withholds acceptance until one challenger-review ticket and exactly one reconcile ticket have completed, and rejects a review submitted under the author's ticket (section 6.2, D-A-17); hard stop on work flagged as a complex feature (PRD A-OQ1); holds every implement result until a review by another role completes (FR-DSP-13); allows one retry per subagent task and at most 2 parallel tickets; ranks concurrent results; derives aggregate status | Called by C-04; uses C-10, C-11, C-07, C-13, C-32 | FR-DSP-01, FR-DSP-02, FR-DSP-03, FR-DSP-04, FR-DSP-05, FR-DSP-06, FR-DSP-07, FR-DSP-08, FR-DSP-09, FR-DSP-10, FR-DSP-12, FR-DSP-13, FR-DSP-14, FR-DSP-15 |
 | C-07 | Skill Router and Usage Recorder | Records each skill-routing decision made by C-36 (candidates, chosen, reason) and derives skill routing only from the current request plus at most one read of the current workspace's usage page, the knowledge index, at most five lessons, the role registry and the skill index | Called by C-06 and C-04 | FR-DSP-11, FR-PER-12, NFR-PRF-01 |
 | C-08 | Contract Gate | The score gate. Validates handoff sections and partial status; validates evidence records (six fields); derives acceptance status from the canonical score; applies the one revision pass and hard-fail conditions; adds a follow-up to any result that does not pass; applies the 4 acceptance-gate conditions of PRD A-OQ2; fails closed (section 8.7). Does not check role-checklist items: the checklists live in policy text (C-02) as judgement criteria with no machine-checkable form, so completing them is the subagent's self-validation (FR-CTR-01, model guidance, section 4.3). A handoff that reports passed with a checklist item unmet is not detected by C-08; the score gate and, for P0 and P1 architecture work, the challenger review (FR-DSP-07) are the runtime's checks on such output | Called by C-04 (complete phase, score operation); uses C-09, C-10 | FR-CTR-01, FR-CTR-02, FR-CTR-05, FR-CTR-07, FR-CTR-08, NFR-SEC-01, NFR-REL-01 |
 | C-09 | Score Engine | Canonical score parser (integer, decimal, numeric string, "numerator over 100"; no value on malformed input; never raises); computes the rubric score from the artifact list of the role contract and the submitted grades, rejecting grades from the author; reports "unavailable" with an error flag when the scorer cannot run, which C-08 turns into fail | Pure functions; called by C-08, C-15, C-11 readers | FR-CTR-03, FR-CTR-05, FR-CTR-06, NFR-SEC-01, NFR-REL-01 |
@@ -352,7 +352,7 @@ Initialization (FR-PER-14). C-04 calls C-21 for the initialize operation and bef
 | C-29 | CI Quality Pipeline | Windows and Linux legs and the gates in section 9.5, including conditional gates for Q1, Q9 and Q10 and the frontmatter gate CG-10 (PRD A-4) | Hosted CI | NFR-MNT-04, NFR-SEC-03, FR-SKL-03, FR-PKG-06, FR-PKG-08 |
 | C-30 | Hermetic Test Harness | Temporary-directory fixtures, roots from its own location, discovery and network patched to raise, version-control status unchanged, named P0 regression tests, canary-credential test | Test runner | NFR-MNT-03, NFR-MNT-05, NFR-SEC-02 |
 | C-31 | Consistency Checks | Policy-text versus Shared Policy Values tests; single policy tree and single entry definition; link and reference check; superseded-document package check plus the release documentation review checklist (manual); dependency-graph acyclicity; static launch scan; static error-swallowing scan; single root-locator check; role allow-list presence (CG-21); install-parity comparison only if the owner's Q1 answer is reversed (CG-17) | Run in CI, checklist at each release | NFR-MNT-01, NFR-MNT-06, NFR-MNT-07, NFR-REL-02, FR-SKL-01, FR-SKL-02, FR-SKL-06, FR-SEC-02, FR-SEC-10, FR-PKG-06 |
-| C-32 | Task Ledger | Per-workspace coordination state that spans the separate plan and complete invocations: per task its criticality, clarification state (questions recorded and answered, at most 3), cycle count, escalation count and review state; per ticket its identifier, task, cycle, purpose (work, challenger review, reconcile), targets, reviewed ticket and state (issued, consumed), issue time and whether its cycle has a checkpoint. Holds no prompt or output text. Fails closed: an unreadable ledger denies planning and completion with a warning naming the file, and is never reset silently | Called by C-05 and C-06; single JSON document in the curated log store, atomic replace under the one lock facility (section 7.2.9) | FR-INT-02, FR-DSP-05, FR-DSP-06, FR-DSP-07, FR-DSP-12, NFR-REL-03 |
+| C-32 | Task Ledger | Per-workspace coordination state that spans the separate plan and complete invocations: per task its criticality, clarification state (questions recorded and answered, at most 3), per progress item its cycle count and parent item, escalation count and review state; per ticket its identifier, task, cycle, purpose (work, challenger review, reconcile), targets, reviewed ticket and state (issued, consumed), issue time and whether its cycle has a checkpoint. Holds no prompt or output text. Fails closed: an unreadable ledger denies planning and completion with a warning naming the file, and is never reset silently | Called by C-05 and C-06; single JSON document in the curated log store, atomic replace under the one lock facility (section 7.2.9) | FR-INT-02, FR-DSP-05, FR-DSP-06, FR-DSP-07, FR-DSP-12, NFR-REL-03 |
 | C-33 | Client Adapters | One adapter per client: capability descriptor, file generation, install and status, subagent-call translation, deny form, model and tool mapping, skill folders, locating and reading the client's chat history. The only place with client knowledge | Called by C-04, C-12, C-28, C-35 | FR-HST-01, FR-HST-02, FR-HST-03, FR-HST-04, FR-HST-05, FR-HST-06, FR-HST-07, FR-PER-22, NFR-POR-06 |
 | C-34 | Role Registry | Validates manifests; add, enable, disable, update, remove; resolves capability to role deterministically; supplies the snapshot and role contracts | Called by C-05, C-06, C-08 | FR-ROL-01, FR-ROL-02, FR-ROL-03, FR-ROL-04, FR-ROL-05, FR-ROL-06, FR-ROL-07 |
 | C-35 | Skill Discovery | Explicit bounded refresh over declared sources; safe parsing; writes the per-user index | Refresh operation of C-04; uses C-33 | FR-SKL-09, FR-SKL-10, FR-SKL-15, FR-SEC-14 |
@@ -360,7 +360,7 @@ Initialization (FR-PER-14). C-04 calls C-21 for the initialize operation and bef
 | C-37 | Approval Store | Per-user approvals bound to content digests, outside every workspace; re-checks digests at plan time; fails closed | Called by C-34, C-35, C-36 | FR-SEC-12, FR-SEC-13 |
 | C-38 | Knowledge Keeper (agent behaviour; optional search script not yet designed) | The coordinator agent records behaviour signals, writes one file per lesson and the index from the curated logs, and reads the relevant lessons before dispatch; lesson content is advisory data. A local script may search the lessons and keeps only a derived index | Coordinator agent, following the workflow policy; reads and writes the curated log store | FR-PER-17, FR-PER-18, FR-PER-19 |
 
-Count: 38 components. Every component maps to at least one requirement (reverse check in section 13.2).
+Count: 36 components (C-01 to C-38; C-18 and C-19 are not used). Every component maps to at least one requirement (reverse check in section 13.2).
 
 ### 5.4 Requirement ownership: packaging (FR-PKG) and persistence (FR-PER)
 
@@ -418,7 +418,7 @@ C-33 is in layer 1; C-34 to C-37 are in layer 1 and use only layer 0 and each ot
 
 **Scoring and review (owner decisions, 2026-12-29).** The contract score is the rubric of PRD FR-CTR-03 and FR-CTR-04. Every implement result takes a review ticket, issued like the challenger review of section 6.2, before acceptance (FR-DSP-13). This replaces keyword scoring wherever section 6.5 or ADR-09 implies it.
 
-**Task lifecycle corrections (v2.0 review).** (1) The result document carries taskKey; later plans present it. (2) A task stays open in the ledger, with its accepted design result, until a close operation or an owner clear; a completed cycle no longer removes it. (3) Each cycle has one checkpoint keyed by task key and cycle number; review and reconcile completions update that cycle's entry. (4) An escalation is a new plan with its own ticket; the agent never calls the design role directly from a next action. These supersede any contrary wording in sections 6.1, 6.2, 6.6 and 7.2.9.
+**Task lifecycle corrections (v2.0 review).** (1) The result document carries taskKey; later plans present it with an itemKey that names the progress item. A plan may name a parent item to split it: C-06 accepts this only when the parent has used its 3 cycles and was not itself made by a split, and the parent then takes no more cycles. (2) A task stays open in the ledger, with its accepted design result, until a close operation or an owner clear; a completed cycle no longer removes it. (3) Each cycle has one checkpoint keyed by task key and cycle number; review and reconcile completions update that cycle's entry. (4) An escalation is a new plan with its own ticket; the agent never calls the design role directly from a next action. These supersede any contrary wording in sections 6.1, 6.2, 6.6 and 7.2.9.
 
 ---
 
@@ -466,14 +466,14 @@ sequenceDiagram
     else none open
         IN-->>GW: task key, criticality or none
         GW->>DE: plan cycle
-        DE->>LG: read cycle count
-        alt cycle budget of 3 exhausted
+        DE->>LG: read the item's cycle count
+        alt item's budget of 3 cycles exhausted
             DE-->>GW: stop with budget-exhausted report
         else budget available
             DE->>DE: check class, precedence, required fields, declared targets
             DE->>MR: resolve model per target
             MR-->>DE: resolution or blocked decision
-            DE->>LG: issue single-use ticket, cycle count plus one
+            DE->>LG: issue single-use ticket, item count plus one
             DE-->>GW: dispatch decision with ticket or blocked report
         end
     end
@@ -517,7 +517,7 @@ Enforcement across invocations. Plan and complete are separate processes, so eve
 | Ticket required at completion | C-06 accepts a completion only if the ticket exists in C-32, belongs to the same task and cycle, is not yet consumed and every handoff comes from one of its targets; it then marks the ticket consumed, so a replay is rejected | FR-DSP-12; T-S-05 |
 | Rejection is logged | One denial record through C-23 naming the reason; the request-failure class with a distinct rejected-ticket status (D-A-8); no checkpoint is written for an invalid ticket | FR-DSP-12, NFR-OBS-04 |
 | No dispatch before answers | A plan with status needs-clarification records the question count and returns next action ask without a ticket; a plan while any recorded question is open is refused; questions recorded for a task never exceed 3 in total | FR-INT-02 |
-| Budget | C-32 holds the cycle count per task; each issued work or escalation ticket adds one. A retry, whether after a failed, partial or rejected result and whether to the same subagent or another one, is a new plan that issues a new work ticket, so it adds one. Challenger-review and reconcile tickets belong to the cycle of the work they review and add none. The fourth is refused with the budget-exhausted report | FR-DSP-05; PRD A-18 |
+| Budget | C-32 holds the cycle count per progress item; each issued work or escalation ticket adds one. A retry, whether after a failed, partial or rejected result and whether to the same subagent or another one, is a new plan that issues a new work ticket, so it adds one. Challenger-review and reconcile tickets belong to the cycle of the work they review and add none. An item's fourth is refused with the budget-exhausted report; other items are unaffected | FR-DSP-05; PRD A-18 |
 | Ticket lifetime | Tickets live in the on-disk ledger, so they survive process restarts; there is no in-memory copy. They have no wall-clock expiry, so the design does not depend on the clock. An unconsumed ticket goes stale when its task plans a later cycle or reaches Recorded, and a stale ticket is rejected like an unknown one. Ticket rows are removed together with their task entry when the task reaches Recorded (section 7.2.9) | FR-DSP-12; D-A-13 |
 
 Residual: the runtime sees only what the agent submits. A subagent call the agent never reports is detected only when its results arrive without a valid ticket (T-R-03, DR-01). The ticket rules make the guarantee checkable at completion; they cannot stop a host call (ADR-18). A clarifying question is different: if the agent never declares a prompt ambiguous, it receives a valid ticket and the runtime cannot detect the omission. For FR-INT-02 the runtime enforces the cap of 3 and the hold on dispatch only for questions the agent records; judging ambiguity and recording each question are model guidance (section 4.3).
@@ -733,7 +733,7 @@ stateDiagram-v2
     Reconciling --> Accepted: exactly one reconcile pass completed
     Validating --> Escalated: partial and escalation allowed
     Validating --> Planned: retry within budget
-    Validating --> Exhausted: third cycle used
+    Validating --> Exhausted: item's third cycle used
     Escalated --> Planned
     Accepted --> Recorded
     Blocked --> Recorded
@@ -804,6 +804,7 @@ erDiagram
     CYCLE_RECORD ||--o{ SKILL_USAGE_RECORD : "records"
     CYCLE_RECORD ||--o{ SUGGESTION : "yields"
     CATALOG_ENTRY ||--o{ MODEL_RESOLUTION : "selected from"
+    NORMALIZED_TASK ||--o{ TASK_ITEM : contains
     SKILL_INDEX_ENTRY ||--o{ SKILL_USAGE_RECORD : "names"
     NORMALIZED_TASK {
         string taskKey PK
@@ -812,12 +813,18 @@ erDiagram
         int clarifyingQuestions "at most 3 per task"
         bool clarificationOpen
         bool complexFeature
-        int cycleCount "0 to 3"
         int escalationCount
+    }
+    TASK_ITEM {
+        string taskKey FK
+        string itemKey "unique in the task"
+        string parentItemKey "set when made by a split"
+        int cycleCount "0 to 3"
     }
     DISPATCH_TICKET {
         string ticketId PK "random, single use"
         string taskKey FK
+        string itemKey
         int cycleNumber
         string purpose "work, challenger review, reconcile"
         string targets
@@ -830,7 +837,7 @@ erDiagram
     CYCLE_RECORD {
         string cycleKey PK
         string taskKey FK
-        int cycleNumber "1 to 3"
+        int cycleNumber "sequence within the task"
         int escalationCount "recorded per PRD A-9"
         string dispatchTicket
         string aggregateStatus
@@ -1039,7 +1046,7 @@ Relationship with NFR-PRF-03. The criterion "one further request creates zero fi
 | Purpose | The one place where state that spans separate plan and complete invocations lives: clarification state, cycle count, escalation count, review state and tickets | FR-INT-02, FR-DSP-05, FR-DSP-06, FR-DSP-07, FR-DSP-12; ADR-24 |
 | Location | Inside the curated log store (version-control ignored), created by C-21 | FR-SEC-06, FR-PER-14 |
 | Owner | C-32 only; C-05 and C-06 call it | NFR-MNT-01 |
-| Content | Per task: taskKey, criticality, clarifyingQuestions, clarificationOpen, cycleCount, escalationCount, held architecture result with its author ticket, and the cycles not yet recorded. Per ticket: the DISPATCH_TICKET fields of section 7.1. No prompt, question or output text | NFR-SEC-02 |
+| Content | Per task: taskKey, criticality, clarifyingQuestions, clarificationOpen, items (itemKey, parentItemKey, cycleCount), escalationCount, held architecture result with its author ticket, and the cycles not yet recorded. Per ticket: the DISPATCH_TICKET fields of section 7.1. No prompt, question or output text | NFR-SEC-02 |
 | Write rule | Read, change and atomic replace under the one cross-platform lock facility, so concurrent tasks in one workspace do not lose updates | FR-PER-05, FR-PER-06, NFR-REL-03 |
 | Failure | An unreadable or unparsable ledger denies planning and completion with one warning naming the file; it is never reset silently. Recovery is a manual owner action (DR-12) | NFR-SEC-01, NFR-REL-02 |
 | Catch-up | A cycle whose work ticket is older than the catch-up age (PRD A-37, default 60 minutes, defined once in C-10) and not checkpointed is returned to C-04, which records it as incomplete. A task is not removed while such a cycle is unrecorded or, within the retention window, while its transcript import is pending | FR-PER-21, FR-PER-22 |
@@ -1148,7 +1155,7 @@ flowchart TD
     C --> D{"Inside own skill directory<br/>and inside policy-skill root?"}
     D -->|"no"| R
     D -->|"yes"| E["Normalize trust level once,<br/>unknown or empty means strictest"]
-    E --> F{"Inside an allowed root?<br/>configuration, package root, workspace"}
+    E --> F{"Inside an allowed root?<br/>configuration or package root"}
     F -->|"no"| R
     F -->|"yes"| G{"Link handling allowed<br/>at this trust level?"}
     G -->|"no"| R
@@ -1198,7 +1205,7 @@ flowchart TD
 | ID | Asset/boundary | Threat | STRIDE category | Mitigation (design element) | Requirement IDs | Residual risk |
 |---|---|---|---|---|---|---|
 | T-S-01 | TB-1 to TB-2, dispatch targets | A handoff or injected text names an undeclared agent as a dispatch or escalation target | Spoofing | C-06 rejects targets not in C-10's declared list and records the rejection | FR-DSP-04, NFR-OBS-04 | Low: list is closed; source 02 F-17 |
-| T-S-02 | AST-04, allowed roots | A script in an unrelated repository is trusted because its own enclosing repository is taken as an allowed root | Spoofing | C-13 allowed roots only from configuration, package root and workspace (C-22) | FR-SEC-08 | Low; source 02 F-27 |
+| T-S-02 | AST-04, allowed roots | A script in an unrelated repository is trusted because its own enclosing repository is taken as an allowed root | Spoofing | C-13 allowed roots only from configuration and the package root (C-22); the workspace only when configured | FR-SEC-08 | Low; source 02 F-27 |
 | T-S-03 | Score gate | A thin artifact is graded as complete and the output reaches the pass band | Spoofing | C-08 never accepts on score alone; all 4 gate conditions of PRD A-OQ2 apply; grades never from the author; independent code review | FR-CTR-07 | Medium: grading is model judgement (PRD RK-6; 02 F-39) |
 | T-S-05 | Dispatch ticket | A complete call presents a ticket from another task, a consumed ticket, a guessed ticket or no ticket | Spoofing | C-06 accepts only random tickets recorded in C-32 for the same task and cycle, not yet consumed, with handoffs from its targets; mismatch rejected and logged | FR-DSP-12 | Low; PRD A-17; detail D-A-13, D-A-18 |
 | T-S-06 | Peer review | A review submitted under the author's own ticket, or by the author role on the code-review path, is counted as independent review | Spoofing | C-06 requires a separate review ticket that references the author ticket, then exactly one reconcile ticket, before acceptance; self-review rejected and logged | FR-DSP-07 | Medium: the runtime cannot see whether the challenger used a fresh context (D-A-17, DR-01) |
@@ -1240,7 +1247,7 @@ flowchart TD
 
 Category notes: T-S-03 is kept as Spoofing because the output impersonates contract compliance; T-E-04 is kept as Elevation of privilege because a fail-open gate grants acceptance the output has not earned.
 
-Totals: Spoofing 7, Tampering 11, Repudiation 4, Information disclosure 8, Denial of service 4, Elevation of privilege 12; 46 rows.
+Totals: Spoofing 6, Tampering 9, Repudiation 4, Information disclosure 8, Denial of service 3, Elevation of privilege 10; 40 rows.
 
 ### 8.7 Fail-closed behaviour per enforced gate (NFR-SEC-01)
 
@@ -1676,7 +1683,7 @@ Format: ADR-nn | Title | Status | Context | Options considered | Decision | Cons
 | Consequences | Easier: same result on every client. Harder: skills need tags |
 | Addresses | FR-DSP-11, FR-SKL-11 to FR-SKL-14 |
 
-ADR count: 29.
+ADR count: 28 (ADR-01 to ADR-30; ADR-13 and ADR-23 are not used).
 
 ---
 
@@ -1856,7 +1863,7 @@ PRD open questions OQ-1 to OQ-6 (all answered by the owner on 2026-12-24: OQ-1, 
 | FR-DSP-02 | C-06, C-10; ADR-10; CG-06 | 5.3, 6.1, 9.5 |
 | FR-DSP-03 | C-06; DISPATCH_DECISION; T-S-05 | 6.1, 7.1, 8.6 |
 | FR-DSP-04 | C-06, C-10; T-S-01 | 6.1, 8.6 |
-| FR-DSP-05 | C-06, C-10, C-32 (cycle count; retries and escalations count one cycle each); state Exhausted; 3-cycle budget enforced by the runtime | 6.1, 6.6, 7.2.9 |
+| FR-DSP-05 | C-06, C-10, C-32 (cycle count per progress item and single split; retries and escalations count one cycle each); state Exhausted; 3-cycle budget enforced by the runtime | 6.1, 6.6, 7.2.9 |
 | FR-DSP-06 | C-06, C-10, C-32; escalationCount recorded (PRD A-9); refusal of a second escalation is PRD A-18; T-R-04 | 6.2, 7.1, 7.2.9 |
 | FR-DSP-07 | C-06, C-32 (review and reconcile tickets; second reconcile refused), C-03; D-A-17; T-S-06 | 6.2, 6.6, 7.2.9, 8.6 |
 | FR-DSP-08 | C-06, C-05; PRD A-OQ1 (answer to OQ-1) | 6.2, 12.1 |
