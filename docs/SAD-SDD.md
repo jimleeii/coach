@@ -7,7 +7,7 @@
 | Date | 2026-12-29 |
 | Change history | CHANGELOG.md in this folder (drafting history and the PRD defect log PD-1 to PD-19) |
 | Author role | Software Architect |
-| Requirements baseline | The companion PRD-SRS (draft v2.0, 133 requirements). Its IDs are used unchanged: FR-INT/DSP/CTR/MDL/PER/SKL/SEC/CLI/PKG-nn, NFR-SEC/REL/PRF/OBS/POR/MNT-nn, PG-n, PNG-n, C-n (constraints, written "PRD C-n" here), A-n (A-1 to A-24), A-Qn, A-OQ1, A-OQ2, RK-n, D-n (dependencies, written "PRD D-n"), S-n (stakeholders), Q1 to Q12, OQ-1 to OQ-6 |
+| Requirements baseline | The companion PRD-SRS (draft v2.0, 133 requirements). Its IDs are used unchanged: FR-INT/DSP/CTR/MDL/PER/SKL/SEC/CLI/PKG-nn, NFR-SEC/REL/PRF/OBS/POR/MNT-nn, PG-n, PNG-n, C-n (constraints, written "PRD C-n" here), A-n (A-1 to A-39), A-Qn, A-OQ1, A-OQ2, RK-n, D-n (dependencies, written "PRD D-n"), S-n (stakeholders), Q1 to Q12, OQ-1 to OQ-13 (there is no OQ-8) |
 | Background reference | Seven analysis files of an earlier implementation, cited by number (01 to 07). They are not part of this package: every cited item is summarised in PRD-SRS Appendix A |
 
 Conventions:
@@ -15,7 +15,7 @@ Conventions:
 - Keywords MUST, SHOULD and MAY follow RFC 2119.
 - Analysis citations use only analysis IDs: "02 F-01" (finding), "03 R-29" (old requirement), "03 NG6", "03 Q8", "04 B-1" (blocker), "04 M-5" (major), "04 m-7" (minor), "05 §4(c)2 [V]", "06 G-10" (gap row), "06 §3 AD-5" (adapt row), "06 §3 I-1" (ignore row), "06 §3 A-1" (adopt row), "07". Evidence tags from 05 are kept: [V] verified, [S] search summary only, [U] unverified. [S] and [U] items are never stated as fact.
 - Prefixes introduced here: C-nn component; ADR-nn decision; CG-nn CI gate; AST-nn asset; TB-n trust boundary; T-S/T-T/T-R/T-I/T-D/T-E-nn STRIDE threat; AD-nn avoided debt; DR-nn design risk; D-A-n design assumption; DQ-n design question; R-CHK-n release checklist item (section 9.7). PD-n (PRD defect found during drafting) appears only in CHANGELOG.md. "PRD C-n" always means a PRD constraint, never a component. AD-nn here always means an avoided-debt row of section 11.3; the analysis's "adapt" items are always cited with their file number ("06 §3 AD-5") and are distinct.
-- "Assumption" marks content that is new (not in the analysis or the PRD). Design assumptions are registered in section 12.3 as D-A-1 to D-A-25. The PRD's register (A-1 to A-24, A-Qn) is referenced, not extended.
+- "Assumption" marks content that is new (not in the analysis or the PRD). Design assumptions are registered in section 12.3 as D-A-1 to D-A-25. The PRD's register (A-1 to A-39, A-Qn) is referenced, not extended.
 - The analysis describes an earlier implementation. Its findings (F-01 to F-44) are lessons. No identifier from the earlier workspace (paths, file names, function names, configuration keys, environment variables, field names) appears here; the analysis files, which do contain such identifiers, are not part of this package. Component and field names are new to this design.
 
 ---
@@ -39,7 +39,7 @@ This section is the entry point for a team starting from the documents in this f
 
 ### 1.1 Requirements overview
 
-The Orchestrator is a coordinator agent for AI coding clients (Claude Code, Codex, Antigravity, GitHub Copilot and others with a client adapter). It does not implement task work itself. It normalizes the prompt, classifies exactly one dispatch path, dispatches to subagents from a role registry (built-in: Software Architect, Senior Developer, Code Reviewer, Project Manager), matches discovered skills to them, validates and scores their output against contracts, resolves the model for each subagent and persists curated logs and telemetry (PRD §1.2; 01 §1). The requirement set is PRD §5 (106 functional) and PRD §6 (28 non-functional), 134 in total.
+The Orchestrator is a coordinator agent for AI coding clients (Claude Code, Codex, Antigravity, GitHub Copilot and others with a client adapter). It does not implement task work itself. It normalizes the prompt, classifies exactly one dispatch path, dispatches to subagents from a role registry (built-in: Software Architect, Senior Developer, Code Reviewer, Project Manager), matches discovered skills to them, validates and scores their output against contracts, resolves the model for each subagent and persists curated logs and telemetry (PRD §1.2; 01 §1). The requirement set is PRD §5 (107 functional) and PRD §6 (26 non-functional), 133 in total.
 
 The architectural premise, taken from the analysis, is that the earlier system documented guarantees that only the model was asked to follow, and that most defects sat in the gap between documentation and enforcement (06 G-1, 06 §3 A-1; 05 §4(a)6 [V]; PRD §1.5). This design therefore separates a markdown policy layer the host model follows from a small runtime that enforces every hard guarantee at a boundary the model cannot skip (ADR-01).
 
@@ -57,7 +57,7 @@ The ranking follows the priority of the lessons in 02 (P0 first) and the PRD pro
 
 ### 1.3 Stakeholders
 
-Stakeholders and personas are defined in PRD §2 (S-1 to S-8) and are not repeated. Architecture-relevant expectations:
+Stakeholders and personas are defined in PRD §2 (S-1 to S-10) and are not repeated. Architecture-relevant expectations:
 
 | Stakeholder (PRD §2) | Expectation of this document |
 |---|---|

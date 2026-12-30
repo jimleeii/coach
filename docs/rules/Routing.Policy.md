@@ -41,7 +41,8 @@ Change process: Small routing updates should be applied here and validated with 
 
 function classify_request(request):
   # Quick checks that force 'direct'
-  if is_trivial_request(request) and no_external_dependencies(request):
+  # Implementation work is never direct (Workflow.Policy.md)
+  if is_trivial_request(request) and no_external_dependencies(request) and not is_implementation_work(request):
     return 'direct'
 
   # Detect architecture-level or cross-service design needs

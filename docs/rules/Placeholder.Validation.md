@@ -9,7 +9,7 @@ Define the policy for detecting and handling unresolved template tokens (placeho
 
 This policy applies to:
 
-- `scripts/log_prompt.py` and append-capable prompt commands (`/full-log`, `/info`, `/error`, `/warning`, `/debug`, `/trace`, etc.)
+- Append-capable prompt commands (`/full-log`, `/info`, `/error`, `/warning`, `/debug`, `/trace`, etc.)
 - Any user-supplied text that is appended to wiki logs
 - Prompt template rendering for structured evidence sections
 
@@ -38,12 +38,12 @@ Templates use the following token formats, which **must** be resolved before app
 
 **Adopted Strategy**: Universal unresolved-token checks for all append-capable commands.
 
-When user-supplied content is about to be appended to wiki logs via `log_prompt.py`:
+When user-supplied content is about to be appended to wiki logs:
 
 1. **Scan** for token patterns matching `${...}`, `{{...}}`, `{...}`, `[...]` with common placeholder names
 2. **Reject** if unresolved tokens are found
 3. **Return** error with list of unresolved tokens and context
-4. **Allow** explicit override via `--allow-placeholders` flag (logs warning)
+4. **Allow** an explicit override (record a warning)
 
 ## Validation logic
 
@@ -102,17 +102,6 @@ def check_unresolved_tokens(content: str, allow_placeholders: bool = False) -> T
 
 ## Integration points
 
-### `scripts/log_prompt.py` (Append commands)
-
-The script checks each rendered entry before writing. If any entry fails in `strict` mode, it writes no entry and exits with code 1. For `/full-log`, `/all-log` and `/info` it also refuses an entry that still holds a template id such as `OBS-YYYYMMDD-XXX` or an unfilled list of status or decision choices.
-
-It differs from this policy in these ways:
-
-- It matches without regard to case.
-- It detects `${NAME}`, `{{CYCLE_ID}}`, `{{TIMESTAMP...}}`, `{{..._ID}}`, `{{TODO...}}`, `{{FIXME...}}`, `[PLACEHOLDER]`, `[FILL_ME_IN]`, `[TODO...]` and `[FIXME...]`. It misses `$NAME`, `{NAME}`, other `{{NAME}}` tokens and `<PLACEHOLDER>`.
-- It records no warning in the entry when tokens are allowed.
-- It prints a warning in `permissive` mode.
-
 ### Template rendering
 
 When rendering structured evidence or cycle metadata, auto-populate known tokens:
@@ -140,12 +129,7 @@ def render_template(template_str: str, context: Dict[str, Any]) -> str:
 
 For legitimate cases where placeholders are intentional or will be resolved later:
 
-```bash
-# Override validation (logs warning)
-python scripts/log_prompt.py /full-log --allow-placeholders "message with {{PLACEHOLDER}}"
-```
-
-When `--allow-placeholders` is used:
+When the override is used:
 
 1. Validation still runs and identifies tokens
 2. Tokens are logged to `stderr` as a warning
@@ -161,12 +145,6 @@ When `--allow-placeholders` is used:
   - `"warn"`: Log warnings but append anyway
   - `"permissive"`: Silently append (not recommended)
 
-### Default command-line behavior
-
-- `log_prompt.py` uses `strict` mode by default
-- `--allow-placeholders` flag switches to `warn` mode
-- `ORCHESTRATOR_PLACEHOLDER_MODE` env var overrides both
-
 ## Testing
 
 Tests MUST validate:
@@ -177,7 +155,7 @@ Tests MUST validate:
 4. ✓ Unresolved `[PLACEHOLDER]` tokens are rejected (strict)
 5. ✓ Unresolved `{{TODO}}` tokens are rejected (strict)
 6. ✓ Multiple unresolved tokens are reported together
-7. ✓ `--allow-placeholders` flag warns but accepts (warn mode)
+7. ✓ The override warns but accepts (warn mode)
 8. ✓ Resolved tokens (`"cycle-123"` instead of `{{CYCLE_ID}}`) are accepted
 9. ✓ Partial token matches (e.g., lower-case `{{not_a_token}}`) are accepted (no false positives)
 10. ✓ Environment variable override works (`ORCHESTRATOR_PLACEHOLDER_MODE=permissive`)
@@ -209,12 +187,8 @@ Tests MUST validate:
 
 - Existing logs that were appended before this policy was implemented are not retroactively validated
 - New appends going forward will be validated
-- Legacy scripts using `log_prompt.py` without templates will see no change
-- Scripts using templates must either:
-  - Pre-render tokens before calling `log_prompt.py`, OR
-  - Use `--allow-placeholders` flag and update calling code
 
 ## Related policies
 
 - `Trust.Boundary.md` — Script execution trust boundaries
-- `Logging.Policy.md` — Logging level semantics, log commands and the append script
+- `Logging.Policy.md` — Logging level semantics, and log commands
