@@ -21,6 +21,8 @@ Owner request: support all AI coding clients, allow new subagent roles, discover
 - Owner request (2026-12-29): the files in rules/ share one style: front matter with title and description, sentence-case headings without numbers, headings instead of label lines, one line per paragraph and pseudocode in text blocks. The style is added to rules/Markdown.Policy; no rule or requirement changed.
 - The v1.0 text is preserved outside this folder in baseline-v1.0/.
 - PRD: added a Python comment policy beside the C# one (renamed to Comment.Policy.CSharp). RG-10 now covers C# and Python, each policy loaded only for work in its language; the Senior Developer's commenting and region statement applies where a language style skill applies, not only a C# one.
+- Owner decision (2026-12-29): client hooks are removed and logging is triggered by the runtime, with catch-up for unfinished cycles. Removed FR-PER-03, 07, 09 and 16, FR-SEC-11, NFR-PRF-02 and NFR-POR-01, components C-18 and C-19, ADR-13 and ADR-23, CG-20 and DQ-1; rewrote ADR-05; added FR-PER-20 and 21, A-37 and RK-24 (132 requirements). Removed IDs are not reused. Hooks remain described in Appendix A, which records the earlier implementation. The same change removes the hook references from rules/.
+- Owner request (2026-12-29): the runtime imports each cycle's part of the client's chat history on its next plan or initialization, with known secret shapes masked. Added FR-PER-22, A-38, A-39, RK-25, T-I-09 and ADR-30 (133 requirements); section 1.3 now excludes only background watching. rules/ is not changed.
 
 ## v1.0 baseline (2026-12-24)
 

@@ -183,8 +183,6 @@ Tests MUST validate:
 8. ✓ An unknown or empty trust mode blocks a script outside the allowlist
 9. ✓ A script in an unrelated repository is rejected
 
-See `hooks/test_trust_boundary.py` for comprehensive test coverage.
-
 ## Rollout
 
 `strict` is the default from the first release. There is no permissive-by-default phase. Review blocked calls and fix false positives by moving the script or configuring a root.

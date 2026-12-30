@@ -83,8 +83,28 @@ Each command appends a timestamped entry to files in `.wiki/orchestrator/`, crea
 - `/debug` — Appends to: `Runbook.md`, `Learning-Backlog.md`.
 - `/trace` — Appends to: `Learning-Backlog.md`.
 - Short commands: `/behavior`, `/patterns-log`, `/learning-backlog`, `/project-context`, `/runbook`, `/skill-usage` map to their corresponding single files.
+- Aliases: `/all-log` is `/full-log`, `/behavior-log` is `/behavior` and `/pattern` is `/patterns-log`.
+- `/critical` is internal only and appends to: `Behavior-Log.md`, `Project-Context-Log.md`, `Runbook.md`.
+- `/cleanup` is a workflow that audits the wiki, not an append command. It covers `Behavior-Log.md`, `Skill-Usage-Log.md`, `Project-Context-Log.md`, `Runbook.md`, `Home.md` and `audits/orchestrator-wiki-audit-YYYY-MM-DD.md`.
 
 Entry format: a header with a note id, such as `### NOTE-20260508-001 — /info — <author>`, then an optional `Tags:` line and the message body. Notes do not replace the cycle's checkpoint. They are not counted as entries, cited as pattern evidence or read as mode state or change records.
+
+### Append script
+
+`scripts/log_prompt.py` runs the append commands, and only those: `python scripts/log_prompt.py <command> "<message>"`. The message may also come from standard input.
+
+- Options: `-a` author, `-t` tags, `--cycle-id`, `--preview`, `--manifest`, `--root` and `--allow-placeholders` (see `rules/Placeholder.Validation.md`).
+- Entry templates come from `.github/prompts/<command>.prompt.md`, or `prompts/<command>.prompt.md`, under the repository root. Without one, the entry is a header of timestamp, command and author, then the message.
+- A message that is a JSON object fills template fields by name. It may hold `defaults` and per-file `targets`.
+- Exit code: 0 written or previewed, 1 no message or entry refused, 2 unknown or non-append command.
+
+The script does not yet satisfy this policy, so write entries directly until it does:
+
+- It does not start, because the `prompt_registry` module it imports is not in this package.
+- It appends to files without a month in their name.
+- Its header has no note id.
+- It creates missing files without their scaffold and does not add the wiki `.gitignore`.
+- `--preview` still creates missing target files.
 
 ## Change process
 

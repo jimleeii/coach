@@ -104,53 +104,14 @@ def check_unresolved_tokens(content: str, allow_placeholders: bool = False) -> T
 
 ### `scripts/log_prompt.py` (Append commands)
 
-Before rendering and appending, validate all fields:
+The script checks each rendered entry before writing. If any entry fails in `strict` mode, it writes no entry and exits with code 1. For `/full-log`, `/all-log` and `/info` it also refuses an entry that still holds a template id such as `OBS-YYYYMMDD-XXX` or an unfilled list of status or decision choices.
 
-```python
-def _validate_fields(fields: Dict[str, str], allow_placeholders: bool = False) -> Tuple[bool, List[str]]:
-    """Validate all fields for unresolved tokens."""
-    all_valid, all_unresolved = True, []
-    for key, value in fields.items():
-        is_valid, tokens = check_unresolved_tokens(value, allow_placeholders)
-        if not is_valid:
-            all_valid = False
-            print(f"ERROR: Field '{key}' contains unresolved tokens: {tokens}", file=sys.stderr)
-        all_unresolved.extend(tokens)
-    return all_valid, all_unresolved
-```
+It differs from this policy in these ways:
 
-### `hooks/log_hooks.py` (Cycle logging)
-
-During `log_cycle()`, validate structured metadata:
-
-```python
-def log_cycle(..., allow_placeholders: bool = False):
-    # Validate metadata fields
-    is_valid, unresolved = _validate_fields(
-        metadata or {},
-        allow_placeholders=allow_placeholders
-    )
-    if not is_valid:
-        return {
-            "action": "rejected-unresolved-tokens",
-            "unresolved_tokens": unresolved,
-            "reason": "Metadata contains unresolved template tokens"
-        }
-    # ... proceed with logging ...
-```
-
-#### Runtime parity behavior (implemented)
-
-`log_cycle()` now enforces unresolved-token validation on the **metadata path** before dispatching to `scripts/log_prompt.py`.
-
-- Mode resolution follows the same precedence pattern as append commands:
-    1. `ORCHESTRATOR_PLACEHOLDER_MODE` when set to `strict`, `warn`, or `permissive`
-    2. otherwise `allow_placeholders=True` maps to `warn`
-    3. default is `strict`
-- In `strict` mode, unresolved tokens in metadata cause an early structured rejection with `action: rejected-unresolved-tokens`, `reason: Metadata contains unresolved template tokens`, and included `placeholder_mode` + `unresolved_tokens` fields.
-- In `warn` mode, unresolved metadata tokens are logged as warnings and persistence continues.
-- In `permissive` mode, unresolved metadata tokens are allowed without a warning.
-- When `allow_placeholders=True`, `log_cycle()` also forwards `--allow-placeholders` to `scripts/log_prompt.py` so hook-layer and append-layer behavior stay aligned.
+- It matches without regard to case.
+- It detects `${NAME}`, `{{CYCLE_ID}}`, `{{TIMESTAMP...}}`, `{{..._ID}}`, `{{TODO...}}`, `{{FIXME...}}`, `[PLACEHOLDER]`, `[FILL_ME_IN]`, `[TODO...]` and `[FIXME...]`. It misses `$NAME`, `{NAME}`, other `{{NAME}}` tokens and `<PLACEHOLDER>`.
+- It records no warning in the entry when tokens are allowed.
+- It prints a warning in `permissive` mode.
 
 ### Template rendering
 
@@ -221,8 +182,6 @@ Tests MUST validate:
 9. ✓ Partial token matches (e.g., lower-case `{{not_a_token}}`) are accepted (no false positives)
 10. ✓ Environment variable override works (`ORCHESTRATOR_PLACEHOLDER_MODE=permissive`)
 
-See `hooks/test_placeholder_validation.py` for comprehensive test coverage.
-
 ## Examples
 
 ### Valid content
@@ -258,5 +217,4 @@ See `hooks/test_placeholder_validation.py` for comprehensive test coverage.
 ## Related policies
 
 - `Trust.Boundary.md` — Script execution trust boundaries
-- `Logging.Policy.md` — Logging level semantics
-- `OPERATIONAL_TRUTH.md` — Operational workflows and prompt commands
+- `Logging.Policy.md` — Logging level semantics, log commands and the append script

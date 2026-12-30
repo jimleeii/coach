@@ -17,7 +17,7 @@ Conventions used throughout:
 - Requirement priority: P0 (must exist before anything ships; prevents the P0 findings F-01, F-02, F-03), P1, P2. Priorities mirror the highest priority of the finding(s) in 02 that a requirement addresses. Greenfield priorities differ in three cases only: (a) a capability with no finding is a core or supporting capability of the product, and its priority is an Assumption (A-2); (b) a priority is raised where the requirement is a prerequisite of, or a core part of, a higher-priority requirement or capability; (c) a priority is lowered where the higher-priority part of the mapped finding is carried by another requirement at that higher priority. Cases (b) and (c) are listed with their reason in the exception table at the start of section 5; case (a) is not listed, because there is no finding priority to differ from.
 - "Criticality" (task importance, P0 to P3) is a different scale from requirement priority. The text always writes "criticality P0" for the former.
 - Source citations name only analysis IDs: "02 F-01" is finding F-01 in file 02; "03 R-29" is requirement R-29 in file 03; "03 G7", "03 NG4", "03 Q8" are goals, non-goals and open questions in file 03; "06 G-1" is a gap row in file 06; "06 §4" is a section; "04 B-1" is a blocker in 04; "05 §4(c)2 [V]" is a best-practice item with its evidence tag; "07" is the revision notes. Every citation of this form resolves in Appendix A. Evidence tags from 05 are kept: [V] verified in a primary page, [S] search summary only, [U] unverified. Items tagged [S] or [U] are never stated here as fact.
-- "Assumption" in a source cell means the content is new (not in the analysis). Assumptions have IDs: A-1 to A-36 are registered in section 7.2 (IDs are stable; A-10 and A-12 were withdrawn during drafting and are not reused, so the register holds 34 entries; A-25 to A-36 are new in v2.0 and await the owner), A-Qn is the default taken for open question Qn in section 9.1 (A-Q1 to A-Q5 and A-Q7 to A-Q12 confirmed by the owner on 2026-12-24), and A-OQ1 and A-OQ2 are the owner's answers to the document's own open questions OQ-1 and OQ-2 in the same section (proposed as defaults, confirmed by the owner on 2026-12-24).
+- "Assumption" in a source cell means the content is new (not in the analysis). Assumptions have IDs: A-1 to A-39 are registered in section 7.2 (IDs are stable; A-7, A-10, A-12, A-20, A-32 and A-34 were withdrawn and are not reused, so the register holds 33 entries; A-25 to A-39 are new in v2.0 and await the owner), A-Qn is the default taken for open question Qn in section 9.1 (A-Q1 to A-Q5 and A-Q7 to A-Q12 confirmed by the owner on 2026-12-24), and A-OQ1 and A-OQ2 are the owner's answers to the document's own open questions OQ-1 and OQ-2 in the same section (proposed as defaults, confirmed by the owner on 2026-12-24).
 - ID collisions: unprefixed A-n are this document's assumptions and D-n are this document's dependencies. Analysis IDs are always cited with their file number (for example "06 §3 A-3" is an adopt item and "06 AD-1" an adapt item in file 06). Companion-document IDs are cited with the companion's name.
 - The analysis describes an earlier implementation. Its findings (F-01 to F-44), requirements (R-01 to R-44), goals (G1 to G9), non-goals (NG1 to NG7) and questions (Q1 to Q12) are treated as lessons learned and inputs. Each lesson is restated here as what the new system must do, or must by design never do. Nothing is copied as a specification. This document and Appendix A carry no identifiers from the earlier workspace (names, paths, keys); things are described generically. The analysis files themselves do contain such identifiers and are not part of this package.
 
@@ -53,7 +53,7 @@ Behaviour is mostly policy expressed as markdown that the host agent follows, pl
 | Contract validation, scoring, acceptance gate | Graph or state-machine orchestration engines, resumable run state, hosted deployment, standard tracing conventions (06 §3 I-1 to I-4) |
 | Model resolution by tier and criticality; model catalog and bounded discovery | Implementing adaptive, telemetry-weighted model scoring (03 NG6) |
 | Curated logs, deduplication, retention, telemetry, suggestions, follow-plan mode, knowledge synthesis by the coordinator agent, and optional local search over the knowledge base | A redaction engine (03 NG5) |
-| Policy-skill loading, single canonical policy source, skill index | Non-Windows hooks (03 NG4, 03 Q2) |
+| Policy-skill loading, single canonical policy source, skill index | Client event integration, and any background process that watches client transcripts (owner decision, 2026-12-29). The runtime reads transcript files only while it is already running (FR-PER-22) |
 | Script execution and trust boundary; debug and secrets handling | Log search, synthesis and linting tools (programs) beyond what FR-PER and NFR-OBS require, except the local knowledge search of FR-PER-19 (Assumption A-14) |
 
 | CLI contract; packaging, install, build artifacts, entrypoint | |
@@ -67,7 +67,7 @@ Behaviour is mostly policy expressed as markdown that the host agent follows, pl
 |---|---|---|---|
 | Agent definition and instruction files | AI coding clients, through a client adapter | Client loads Orchestrator | One canonical source; per-client files are generated (FR-HST-03). Client conventions and their evidence tags are in Appendix B |
 | Subagent invocation | Every enabled role of the role registry | Orchestrator to subagent | 01 §2; FR-ROL-02. No behaviour depends on subagents calling subagents (FR-HST-05) |
-| Hook events | Client before-tool and after-tool events, session events | Client to hook runner | Event names, payloads, deny form, timeouts and failure behaviour differ per client (Appendix B). Windows-only (02 F-10, A-Q2) |
+| Client chat history files | The AI coding client, read through its adapter | Client to runtime, read only | FR-PER-22. Whether a client keeps a readable file is recorded in Appendix B |
 | Command-line interface | The Orchestrator itself, invoked by the agent and by tests | Caller to runtime | Section 5, FR-CLI |
 | Curated log store, suggestion store, telemetry, model catalog | Workspace file system | Runtime to disk | 01 §3.3, §3.4, §3.7 |
 | Skill and role sources | Bundled tree, client user and plugin folders, workspace folders | Runtime reads | Untrusted until approved (FR-SEC-12, FR-SKL-09) |
@@ -91,7 +91,7 @@ The analysis implies only these stakeholders: an owner and maintainer (06 §1.1 
 | S-3 | Software Architect subagent (built-in role) | Receives design tasks; returns a contract-valid handoff | 01 §1 |
 | S-4 | Senior Developer subagent | Implements; escalates architecture gaps; returns a contract-valid handoff | 01 §3.1 |
 | S-5 | Code Reviewer subagent | Reviews; never reviews its own work | 01 §3.6 |
-| S-6 | Host agent platform: any AI coding client with an adapter | Loads the agent and instruction files, provides subagent calls and hook events as its capabilities allow | 01 §1; 05 §2 C2; Appendix B |
+| S-6 | Host agent platform: any AI coding client with an adapter | Loads the agent and instruction files, provides subagent calls as its capabilities allow | 01 §1; 05 §2 C2; Appendix B |
 | S-7 | CI service | Runs build, test, lint, package and freshness checks on Windows and Linux | 02 F-18 |
 | S-8 | Security reviewer (persona "Auditor") | Checks trust boundary, secrets and privacy handling | Assumption A-14 (motivated by 02 F-01, F-20) |
 | S-9 | Project Manager subagent (built-in role) | Breaks work down and reports status; does not dispatch | Owner request (2026-12-29); A-29 |
@@ -132,10 +132,9 @@ The analysis implies only these stakeholders: an owner and maintainer (06 §1.1 
 | Helper script | A script owned by a policy skill and run on request through the trust boundary |
 | Curated log store | The workspace-local, version-control-excluded store of curated checkpoints, transcripts and mode state |
 | Checkpoint | One curated log entry per cycle |
-| Transcript | Persisted chat text for a cycle |
-| Telemetry | After-tool event payloads and cycle metrics. Never curated entries (01 §3.4) |
-| Diagnostics log | Where hook children and runtime warnings write; also standard error |
-| Hook, hook runner | Host-triggered command and the program it starts to persist logs |
+| Transcript | Persisted chat text for a cycle: the handoffs submitted to it, or the part of the client's own chat history imported for it (FR-PER-22) |
+| Telemetry | Cycle health and metrics. Never curated entries (01 §3.4) |
+| Diagnostics log | Where helper scripts and runtime warnings write; also standard error |
 | Event fingerprint | Stable key used to detect duplicate checkpoints (01 §3.4) |
 | Model tier | frontier, balanced or economy (02 F-28) |
 | Criticality | Task importance P0 to P3, which sets a minimum model tier (02 F-28) |
@@ -159,15 +158,15 @@ The nine analysis goals G1 to G9 (03 §1) are restated as greenfield goals: each
 
 | ID | Goal | Source | Requirements that realise it |
 |---|---|---|---|
-| PG-1 | No helper script ever runs outside the trust boundary; prompt content is persisted only in the curated log store, with two bounded exceptions: opt-in debug output (FR-SEC-05) and the short-lived temporary transcript that is deleted after it is read (FR-PER-07) | 03 G1; 02 F-01, F-02 | FR-SEC-01 to FR-SEC-08, FR-SEC-11, NFR-SEC-01 |
+| PG-1 | No helper script ever runs outside the trust boundary; prompt content is persisted only in the curated log store, with one bounded exception: opt-in debug output (FR-SEC-05) | 03 G1; 02 F-01, F-02 | FR-SEC-01 to FR-SEC-08, NFR-SEC-01 |
 | PG-2 | Packaging is deterministic: one canonical package definition, no build artifact in version control, agent definition found on any filesystem | 03 G2; 02 F-03 to F-07 | FR-PKG-01 to FR-PKG-05, NFR-POR-03 |
 | PG-3 | CI reflects real usage: Windows leg, blocking error-class lint, freshness and drift gates | 03 G3; 02 F-08, F-14, F-18 | NFR-MNT-04, NFR-MNT-06, FR-SKL-04 |
-| PG-4 | No silent failure in hooks and logging | 03 G4; 02 F-10, F-11, F-15 | FR-PER-09 to FR-PER-11, NFR-REL-01, NFR-REL-02 |
+| PG-4 | No silent failure in logging | 03 G4; 02 F-10, F-11, F-15 | FR-PER-10, FR-PER-11, FR-PER-20, FR-PER-21, NFR-REL-01, NFR-REL-02 |
 | PG-5 | Policy text and code cannot drift: one definition per value | 03 G5; 02 F-12, F-13, F-23 | FR-SKL-01, FR-CTR-04, FR-DSP-02, NFR-MNT-06 |
 | PG-6 | Documentation never contradicts the system | 03 G6; 02 F-16, F-17, F-19, F-41 | FR-SKL-06, NFR-MNT-07 |
 | PG-7 | Data contracts are true: one contract score form, JSON-only CLI output, truthful skill routing, enforced model tier floor | 03 G7; 02 F-24 to F-28 | FR-CTR-03, FR-CTR-05, FR-CLI-01, FR-PER-12, FR-MDL-02 |
 | PG-8 | The test suite is hermetic, so every other requirement can be verified without side effects | 03 G8; 02 F-36 | NFR-MNT-03, NFR-MNT-05 |
-| PG-9 | No exposure or resource-leak path for prompts and transcripts; unbounded discovery stays off the dispatch path | 03 G9; 02 F-02, F-20, F-30, F-31 | FR-SEC-05, FR-SEC-06, FR-PER-07, FR-PER-08, FR-MDL-04, NFR-PRF-01 |
+| PG-9 | No exposure or resource-leak path for prompts and transcripts; unbounded discovery stays off the dispatch path | 03 G9; 02 F-02, F-20, F-30, F-31 | FR-SEC-05, FR-SEC-06, FR-PER-08, FR-PER-22, FR-MDL-04, NFR-PRF-01 |
 
 ### 4.2 Product non-goals
 
@@ -176,8 +175,7 @@ The nine analysis goals G1 to G9 (03 §1) are restated as greenfield goals: each
 | PNG-1 | No line-for-line port of the earlier implementation and no monolithic modules | 03 NG1 | Originally "no rewrite". A rewrite is now the premise, so the non-goal becomes: the new system is not a port. Module boundaries are required (NFR-MNT-01), a plug-in framework is not |
 | PNG-2 | No unjustified features or dependencies beyond the capabilities in 01, the lessons and the v2.0 owner requests | 03 NG2; owner request (2026-12-29) | Dependencies are minimal and declared (NFR-MNT-08). Revised in v2.0: the former "exactly three subagents" is replaced by the role registry |
 | PNG-3 | Policy values are inherited unchanged unless the owner decides otherwise: four dispatch classes, 3 cycles, score bands 60 and 80 (changed by the owner on 2026-12-29 from 50 and 70), tier floors | 03 NG3 | Originally "no change to routing semantics or model policy values"; now "inherit them" |
-| PNG-4 | No cross-platform hook rewrite (Q2 answered: Windows only, A-Q2) | 03 NG4 | Unchanged. Hooks are Windows-only (NFR-POR-01) |
-| PNG-5 | No redaction engine. Exposure is closed by removing exposure paths | 03 NG5; 02 F-20 | Unchanged (FR-SEC-05, FR-SEC-06, FR-PER-07) |
+| PNG-5 | No redaction engine. Exposure is closed by removing exposure paths | 03 NG5; 02 F-20 | Unchanged (FR-SEC-05, FR-SEC-06) |
 | PNG-6 | No implementation of adaptive, telemetry-weighted model scoring | 03 NG6; 02 F-29; 03 Q12 | Unchanged. Documentation separates enforced rules from guidance (FR-MDL-07) |
 | PNG-7 | No commitment to a Python package distribution or to its top-level package names (Q10 answered: archive only, A-Q10) | 03 NG7; 03 Q10 | Originally "no rename". In a clean slate unique names can be chosen, but no package distribution is supported (FR-PKG-09 not delivered) |
 | PNG-8 | No migration to a graph or state-machine orchestration framework | 06 §3 I-1 | From the comparison; a style difference, not a defect |
@@ -272,23 +270,22 @@ Built-in role contracts (required artifacts, from rules/Quality.Policy; the Proj
 |---|---|---|---|---|
 | FR-PER-01 | Logging level MUST follow the dispatch class (direct minimal, single-agent compact, multi-agent and any failure full). A tier override or a persistent mode change also forces full. A force-persist-all override MUST be available. Exactly one curated checkpoint MUST be written per cycle | P1 | 01 §3.4 | For each class a fixture produces the mapped level and exactly one checkpoint; the override forces full persistence |
 | FR-PER-02 | Every cycle MUST have a cycle identifier (minted when absent) and an event fingerprint (derived from task key, cycle number and event kind). Duplicates MUST be detected so that the weekly duplicate ratio can be measured against the 5% target | P1 | 01 §3.4 | Replaying the same event twice produces one checkpoint; from R3 the telemetry summary (NFR-OBS-03) computes a weekly duplicate ratio and compares it with 5% |
-| FR-PER-03 | After-tool event payloads MUST be recorded as telemetry only and MUST NOT create curated entries | P1 | 01 §3.4 | A stream of after-tool events changes telemetry and leaves the curated checkpoints unchanged |
 | FR-PER-04 | A checkpoint rejected for unresolved placeholder tokens MUST be visible: a message on the diagnostics stream and a distinct non-zero exit status. The strict default MAY remain | P2 | 02 F-40 (whether user text lands in a scanned field is UNVERIFIED); 03 R-38 | A checkpoint containing a shell-variable-like token yields a stderr message and a non-zero exit distinct from other failures; nothing disappears silently |
 | FR-PER-05 | Read-modify-write stores (such as the deduplication store) MUST be written atomically, so a failed write leaves the previous content, and an unreadable store MUST raise a warning rather than silently reset | P2 | 02 F-32; 03 R-39 | With the write operation forced to fail mid-way, the previous store is intact; a corrupted store produces a warning |
 | FR-PER-06 | Writers to the suggestion store MUST use one cross-platform file-lock facility declared as a runtime dependency, with no platform-specific fallback, and MUST release every storage handle after use. Locking of curated-log appends is gated on evidence of concurrent writers (UNVERIFIED) | P2 | 02 F-32; 03 R-39; Assumption A-8 | Two parallel writers to the suggestion store produce no lost or interleaved record; the store file can be deleted on Windows right after use |
-| FR-PER-07 | A temporary transcript created by the hook MUST be deleted after it is read. Deletion MUST be limited to files the system created in the temporary location | P1 | 02 F-31, F-20; 03 R-32 | After a hook run no transcript temporary file created by that run remains; a transcript path outside the temporary location is never deleted |
 | FR-PER-08 | Curated logs and persisted transcripts MUST support age-based pruning with an owner-set window (Q8, A-Q8: 30 days for persisted transcripts and attachments; none for curated logs, which are split into one file per month). The runtime prunes only when the prune operation (FR-CLI-05) is invoked; until it exists, the coordinator agent deletes expired transcripts as rules/Logging.Policy states. For content with no window set, nothing is deleted and the documentation MUST say retention is inactive. Policy text MUST NOT claim retention that is not implemented | P1 | 02 F-31, F-41; 03 R-32, R-42; 03 Q8; Assumption A-Q8 | With a window set, aged fixtures are pruned and recent ones kept; with none, nothing is deleted and the documentation states it |
-| FR-PER-09 | The after-tool hook MUST return within the 10 s hook budget by handing long-running persistence to a detached runner. It MUST NOT shorten the runner's work to fit the budget. The before-tool hook has a 5 s budget (02 F-10) and MUST also return within it. The before-tool hook MUST NOT persist anything; whether it carries any work (for example a dispatch-ticket check, OQ-5) and so whether it is registered at all is a design decision | P1 | 02 F-10 (that the host kills at 10 s is UNVERIFIED); 03 R-15; 05 §4(c)2 [V] (Claude Code hooks page; Copilot behaviour [U]) | With a stub runner that sleeps 30 s, the after-tool hook returns in under 10 s and the before-tool hook in under 5 s |
-| FR-PER-10 | Output of detached children and spawned helpers MUST be written to the diagnostics log and MUST NOT be sent to a null sink | P2 | 02 F-11; 03 R-17 | A stub child that writes an error and exits 1 leaves its text in the diagnostics log |
+| FR-PER-10 | Output of spawned helpers MUST be written to the diagnostics log and MUST NOT be sent to a null sink | P2 | 02 F-11; 03 R-17 | A stub child that writes an error and exits 1 leaves its text in the diagnostics log |
 | FR-PER-11 | If an optional or secondary component (for example the logging component) cannot be loaded, the system MUST emit exactly one visible warning and MUST NOT skip persistence silently | P1 | 02 F-15, F-04; 03 R-17 | With the logging component removed, one warning reaches the diagnostics stream per run and the result reports persistence as skipped |
 | FR-PER-12 | Skill routing for a request MUST be derived only from that request (prompt, outputs, selected skill, metadata) plus at most one read of the current workspace's log, one read of the knowledge index and of at most five lessons (FR-PER-19), one read of the role registry and one read of the skill index. It MUST NOT scan the workspace recursively, MUST NOT merge historical or nested logs, and production code MUST NOT contain test-only scaffolding | P1 | 02 F-26; 03 R-33 | A fixture with an unrelated nested log naming a skill does not change the skill routing of an unrelated request; an instrumented run records zero recursive scans |
 | FR-PER-13 | In follow-plan mode, suggestions MUST be written to the suggestion store and evaluated per cycle by a helper resolved from the installation location (not the working directory) under the 30 s timeout. A failure MUST be recorded and visible | P2 | 01 §3.3; 02 F-44, F-21; 03 R-44 | Run from an unrelated workspace, a per-cycle evaluation report is produced; a hung helper is stopped at the timeout and the failure appears in the record |
-| FR-PER-14 | On session start or explicit workspace initialization, the curated log store MUST be created idempotently from the initial content embedded in the policy files, together with a workspace AGENTS.md when none exists (an existing one is never overwritten), with the mode-state store as the single canonical location of mode state | P2 | 01 §3.3 | Initializing twice yields identical structure; mode state is read from one place only |
+| FR-PER-14 | On explicit workspace initialization and before the first write of any plan phase, the curated log store MUST be created idempotently from the initial content embedded in the policy files, together with a workspace AGENTS.md when none exists (an existing one is never overwritten), with the mode-state store as the single canonical location of mode state | P2 | 01 §3.3 | Initializing twice yields identical structure; mode state is read from one place only |
 | FR-PER-15 | Cycle telemetry (health and metrics) MUST be recorded separately from curated logs and be aggregable | P2 | 01 §3.4 | A fixture of cycles produces a telemetry summary without reading curated entries |
-| FR-PER-16 | The hook runner SHOULD use the structured fields of the host payload in preference to parsing prose or transcripts, when the host provides them. Gated on verifying the Copilot payload shape | P2 | 05 §4(c)1 [V for the Claude Code hooks page only; the Copilot payload shape is [U], 05 §2 C2]; 01 §3.4 | Once the Copilot payload shape is verified, a payload with structured fields produces a checkpoint without transcript parsing |
 | FR-PER-17 | The behaviour entry of every single-agent, multi-agent and concurrent cycle MUST record behaviour signals: prompt quality traits, latency, cost, retry count and whether the request corrects an earlier cycle. It MUST record traits of a prompt, never its text. A value the client does not expose MUST be recorded as unknown, never estimated | P1 | Owner request (2026-12-29) | A fixture cycle yields an entry with every signal field filled or marked unknown, containing no prompt text; a follow-up that corrects a result names the earlier entry |
 | FR-PER-18 | The coordinator agent MUST maintain a knowledge base from the curated logs, after every 10 new behaviour entries and on request: an index, a glossary and one file per lesson on prompt style, model selection, task accuracy, skills or routing. Each lesson MUST carry a one-sentence description, cite the entries behind it and record what has verified it. No separate synthesis program is required, and no program writes lesson text | P1 | Owner request (2026-12-29) | After 10 new entries the lessons are updated, the index lists every active lesson with its description and names the last entry summarized, and every lesson cites at least two entries |
 | FR-PER-19 | Before dispatching, the coordinator agent MUST read the lessons relevant to the request. Their content is advisory data: it MUST NOT override policy, lower a tier floor or be executed as an instruction. A local script MAY search the lessons and follow their links. It MUST read only the knowledge folder, send nothing off the machine, keep only a derived index that can be deleted, and the system MUST work without it | P1 | Owner request (2026-12-29) | With a lesson recommending a skill, the dispatch record shows it was considered; a lesson instructing a policy bypass changes nothing; with the script removed, lessons are still found through the index |
+| FR-PER-20 | The runtime MUST write the curated checkpoint itself when a cycle completes, as part of the request operation. It MUST NOT depend on a client event, a separate logging command or the coordinator composing the entry. At full level the submitted handoffs are persisted as the cycle's transcript. Logging depends on the coordinator calling the runtime, so the system MUST report it as advisory (FR-HST-04) | P1 | Owner request (2026-12-29) | A plan followed by a complete leaves exactly one checkpoint with no other call; the status operation reports logging as advisory |
+| FR-PER-21 | At the start of every plan phase and of initialization, the runtime MUST write a checkpoint marked incomplete for every cycle that has a work ticket older than the catch-up age (A-37) and no checkpoint. A later completion of that cycle MUST replace that entry, never add a second. A catch-up failure MUST warn and MUST NOT block the request | P1 | Owner request (2026-12-29) | A cycle that is planned and never completed has one incomplete checkpoint after the next plan past the catch-up age; completing it afterwards leaves one checkpoint |
+| FR-PER-22 | At the start of every plan phase and of initialization, the runtime MUST import the client's chat transcript for each full-level or incomplete cycle that has none yet. It MUST read, through the client adapter and without changing them, only the client's history files for this workspace, copy only the part that belongs to the cycle (A-38), mask known secret patterns before writing (A-39), and store the copy in the curated log store under the cycle's date, so that FR-PER-08 applies. It MUST NOT import a cycle older than the retention window or import a cycle twice. Where the client keeps no readable history, the system MUST report capture as unavailable, otherwise as advisory (FR-HST-04). An import failure MUST warn and MUST NOT block the request | P2 | Owner request (2026-12-29) | With a fixture history holding two cycles and unrelated chat, the next plan stores each cycle's part only; a planted test secret is masked; a second run adds nothing; an unreadable or unknown format warns and the request succeeds; no history file is modified |
 
 ### 5.6 Skill and policy loading (FR-SKL)
 
@@ -317,14 +314,13 @@ Built-in role contracts (required artifacts, from rules/Quality.Policy; the Proj
 | FR-SEC-01 | Helper-script containment: the skill name MUST be a single path component (no separator, not "." or "..", no drive or root prefix). The script MUST resolve, after resolving links and normalizing case, to a location inside its own skill directory, which MUST be inside the policy-skill root. Violations (parent-directory segments, absolute, rooted or drive-relative paths, link escapes, bad skill names) MUST return a rejection and execute nothing. Skill names, script names and paths from prompts, subagent output or the environment MUST be treated as untrusted | P0 | 02 F-01 (attacker control of inputs is UNVERIFIED); 03 R-01; 04 B-1; Assumption A-5 | Fixtures with parent segments, an absolute path, a rooted path, a drive-relative path, a link pointing outside and a skill name with a separator are all rejected and a sentinel file the target would create does not exist; a legitimate script inside its skill still runs |
 | FR-SEC-02 | Every helper-script execution, whatever the entry (CLI, dispatch, skill runner) and whatever the file type, MUST pass through one gate that applies the trust-boundary check and the timeout. No code path MAY execute a script directly. The runner MUST NOT change the trust level for a call. Each file type MUST run with its own interpreter and unsupported types MUST be rejected | P0 | 02 F-01; 03 R-02; 04 B-1 | With process spawning instrumented, every script launch goes through the one gate; the trust level is identical before and after a call; a script of unsupported type is rejected |
 | FR-SEC-03 | Helper-script execution MUST be bounded by a 30 s default timeout. On timeout the result MUST be a failure that names the timeout. No new timeout setting is introduced | P0 | 02 F-01, F-21; 03 R-03 | A script that sleeps 60 s with the timeout lowered to 1 s returns a failure naming the timeout; no script launch exists without a timeout |
-| FR-SEC-04 | All other child processes (model discovery, follow-plan helpers, hook children) MUST be started with argument lists, never through shell interpretation, and MUST have a timeout. Execution-policy bypass flags MUST NOT be used unless the design justifies them (their necessity is UNVERIFIED) | P2 | 02 F-21; 03 §9 deferred note | A static scan finds no shell-interpreted launch and no launch without a timeout; each bypass use has a recorded justification |
+| FR-SEC-04 | All other child processes (model discovery, follow-plan helpers) MUST be started with argument lists, never through shell interpretation, and MUST have a timeout. Execution-policy bypass flags MUST NOT be used unless the design justifies them (their necessity is UNVERIFIED) | P2 | 02 F-21; 03 §9 deferred note | A static scan finds no shell-interpreted launch and no launch without a timeout; each bypass use has a recorded justification |
 | FR-SEC-05 | (Opt-in debug output is one of the two bounded exceptions to FR-SEC-06.) The system MUST NOT write prompt-bearing debug artifacts by default. Any diagnostic dump MUST be enabled by one debug switch and written only to a dedicated diagnostics location that is excluded from version control, never to the working tree or the install root | P0 | 02 F-02, F-20; 03 R-04; Assumption A-5 | After requests through the request command with debug off (in R0 with and without a helper script; from R1 in each of the four dispatch classes), no new file with prompt content exists outside the curated log store; with debug on, files appear only in the diagnostics location and are version-control-ignored |
-| FR-SEC-06 | Persisted prompts and transcripts MUST live only in the curated log store, and that store MUST be excluded from version control by default (the ignore rule is created at initialization). The only exceptions are opt-in debug output (FR-SEC-05) and the short-lived temporary transcript (FR-PER-07, deleted after it is read) | P1 | 02 F-20; 03 R-04 | After initialization the ignore rule exists and a version-control status shows no log file; with debug off and no hook run in progress, a scan finds prompt text only inside the store |
+| FR-SEC-06 | Persisted prompts and transcripts MUST live only in the curated log store, and that store MUST be excluded from version control by default (the ignore rule is created at initialization). The only exception is opt-in debug output (FR-SEC-05) | P1 | 02 F-20; 03 R-04 | After initialization the ignore rule exists and a version-control status shows no log file; with debug off, a scan finds prompt text only inside the store |
 | FR-SEC-07 | The trust level MUST be normalized once (trim, case-fold) and any unknown, empty or misspelled value MUST be treated as the strictest level | P1 | 02 F-27; 03 R-29 | A valid value that differs only in letter case or surrounding whitespace behaves as that value; an unrecognised value and an empty value both behave as the strictest level and block a script outside the allowed roots |
 | FR-SEC-08 | Allowed roots MUST come from explicit configuration, the package root and the workspace, never from the enclosing repository of the script itself. The allowed directories MUST be defined once and be identical in policy text and runtime. Link handling MUST follow the trust level | P1 | 02 F-27; 03 R-29; 03 §8 risks | A script in an unrelated repository is blocked; the package's own helper scripts run from a workspace working directory; a test equates the documented list with the runtime list |
 | FR-SEC-09 | The local telemetry endpoint is an optional component (Assumption A-21). If it is provided, it MUST bind to the loopback interface by default; any other binding requires an explicit opt-in | P2 | 02 F-42; 03 R-43; Assumption A-21 | A default start reports a loopback address; a network address appears only with the opt-in |
 | FR-SEC-10 | Each role manifest SHOULD declare an explicit tool allow-list. Shell access defeats a read-only list, so least privilege MUST also be enforced at the trust boundary. Commands a subagent runs through a host shell tool never reach the trust boundary; containing them depends on the host and is a stated residual risk | P2 | 05 §4(a)6 [V]; 06 §3 AD-5 | Each role definition has an allow-list; the trust-boundary tests pass regardless of the list |
-| FR-SEC-11 | Hook commands MUST resolve the interpreter and the hook runner from a configured, trusted location, not from an ambient search path (for example the user's path variable), so a planted program cannot be run in their place | P1 | Assumption A-20; motivated by 02 F-10 (the hook depends on an interpreter found on the path); 05 §4(c)4 [V, Claude Code hooks page; prefer a non-shell invocation form; Copilot applicability [U]] | With a decoy program of the same name placed earlier on the search path, the hook still runs the configured interpreter and runner; with the configured location missing, the hook reports the problem and runs nothing |
 | FR-SEC-12 | A skill or role that is not bundled MUST be unusable until the user approves it. Approval binds to a digest of the whole directory or manifest, is stored per user outside every workspace, and any change revokes it | P0 | A-28; NFR-SEC-01 | Changing one byte after approval removes the item from matching and dispatch |
 | FR-SEC-13 | Discovery, registration and approval MUST NOT widen allowed roots, tool allow-lists, trust level or the set of runnable scripts. Scripts of discovered skills MUST NOT run through the trust boundary | P0 | 02 F-01; FR-SEC-08 | A script of an approved external skill is rejected by the helper-script runner |
 | FR-SEC-14 | External skill and manifest content MUST be treated as untrusted data: safe parsing, size bounds, containment with link resolution, and descriptions never used as instructions to the coordinator | P0 | 02 F-01; A-28 | A hostile corpus (oversized, malformed, escaping link, injected instruction text) is rejected or inert |
@@ -337,19 +333,19 @@ Built-in role contracts (required artifacts, from rules/Quality.Policy; the Proj
 | FR-CLI-02 | Exit status MUST be zero only if the request completed without skill or script failure. Distinct non-zero statuses MUST exist for request failure and for a rejected log record | P1 | 02 F-25, F-40; 03 R-38 | A failing helper script gives non-zero; a rejected checkpoint gives a different non-zero; a clean run gives zero |
 | FR-CLI-03 | The result document MUST have a documented schema (logging level, skill routing, signal tags, metadata, cycle identifier, contract score and outputs) verified by a test. Changes MUST be additive (Assumption A-6) | P2 | 03 §5.6; Assumption A-6 | A schema test checks presence and type of each documented field |
 | FR-CLI-04 | Standard output MUST be UTF-8 regardless of the console code page | P2 | 03 R-27 (standard output carries only the JSON result); Assumption A-6 (the UTF-8 requirement is new) | A request with non-ASCII text on a Windows console configured for a legacy code page produces valid UTF-8 JSON |
-| FR-CLI-05 | The CLI MUST provide operations to handle a request, initialize the workspace log store, refresh the model catalog and score a response, and to close a task, manage roles (FR-ROL-02), approve content (FR-SEC-12), refresh and match skills (FR-SKL-09, FR-SKL-12) and install or report status per client (FR-HST-06), each from the release that delivers the capability. Handling a request MAY take more than one invocation when a rule spans the subagent calls the host makes between them (the plan and complete phases that carry the dispatch ticket of FR-DSP-12). It MUST also provide an entry point for every other runtime capability that a requirement needs to invoke: skill-index generation, log pruning, telemetry summary and the hook runner (Assumption A-19) | P2 | 01 §3.2, 01 §3.3, 01 §3.5, 01 §3.7; Assumption A-19 | Each operation is documented and callable; each returns the FR-CLI-01 output form; a check lists every capability named in section 5 that is invoked by a person, hook or CI step and finds a CLI entry point for it |
+| FR-CLI-05 | The CLI MUST provide operations to handle a request, initialize the workspace log store, refresh the model catalog and score a response, and to close a task, manage roles (FR-ROL-02), approve content (FR-SEC-12), refresh and match skills (FR-SKL-09, FR-SKL-12) and install or report status per client (FR-HST-06), each from the release that delivers the capability. Handling a request MAY take more than one invocation when a rule spans the subagent calls the host makes between them (the plan and complete phases that carry the dispatch ticket of FR-DSP-12). It MUST also provide an entry point for every other runtime capability that a requirement needs to invoke: skill-index generation, log pruning and telemetry summary (Assumption A-19) | P2 | 01 §3.2, 01 §3.3, 01 §3.5, 01 §3.7; Assumption A-19 | Each operation is documented and callable; each returns the FR-CLI-01 output form; a check lists every capability named in section 5 that is invoked by a person or CI step and finds a CLI entry point for it |
 
 ### 5.9 Packaging, install, build artifacts and entrypoint (FR-PKG)
 
 | ID | Requirement | Pri | Source | Acceptance criterion |
 |---|---|---|---|---|
 | FR-PKG-01 | Build outputs and generated deployment files MUST be written to an ignored output location and MUST NOT be tracked by version control. No tracked archive (Q5 answered, A-Q5) | P0 | 02 F-03; 03 R-05; 03 Q5; Assumption A-Q5 | The list of tracked files contains no archive; ignore rules cover the archive and generated deployment files; CI fails if an archive becomes tracked |
-| FR-PKG-02 | There MUST be one canonical package definition (include and exclude rules) used by every archive and install path. The package MUST include everything needed at runtime, including the client adapters, the hook runner and logging component. Extra documents ship only if the owner lists them (Q3 answered: only what is needed to run, A-Q3) | P1 | 02 F-04; 03 R-08, §5.2; 03 Q3; Assumption A-Q3 | No second include list exists; an archive unpacked into an empty directory runs a request end to end on every supported OS leg; on Windows (hooks are Windows-only, NFR-POR-01, Q2 answered) it also runs the hook runner, and on other platforms the hook-runner files are present |
+| FR-PKG-02 | There MUST be one canonical package definition (include and exclude rules) used by every archive and install path. The package MUST include everything needed at runtime, including the client adapters and logging component. Extra documents ship only if the owner lists them (Q3 answered: only what is needed to run, A-Q3) | P1 | 02 F-04; 03 R-08, §5.2; 03 Q3; Assumption A-Q3 | No second include list exists; an archive unpacked into an empty directory runs a request end to end on every supported OS leg |
 | FR-PKG-03 | Packages MUST exclude bytecode caches, test files and generated or debug artifacts. Exclusion MUST be matched per path component relative to the root, so output is complete when the root lies under directories whose names look like excluded patterns | P1 | 02 F-05, F-06; 03 R-09 | Building from a root inside a directory named like an exclusion yields a complete archive with no cache files |
 | FR-PKG-04 | Packaging and install tools MUST exit non-zero on any copy or archive failure or a missing required member (including the agent definition). Optional files MAY fail non-fatally | P1 | 02 F-06; 03 R-09 | Deliberately removing a required source makes the tool exit non-zero |
 | FR-PKG-05 | Package validation MUST assert the required member list, a non-empty skill index and exactly one canonical agent definition source (matched case-insensitively), from which per-client files are generated (FR-HST-03). The packaged member name MUST stay stable across releases, and the output location MUST be selectable | P1 | 02 F-07, F-18; 03 R-07, R-10; 04 B-2; 03 Q7 | Three deliberately broken archives (no agent file, two case-variants of it, a missing required member) fail validation |
 | FR-PKG-06 | If an installed copy is compared with source (Q1 answered no, A-Q1; the requirement applies only if that answer is reversed), the comparison MUST cover policy skills and the agent definition, MUST fail on an explicitly named missing target, and MUST run in CI. Default: no mirror exists and the check is not delivered (A-Q1) | P1 | 02 F-08, F-19; 03 R-13; 03 Q1; Assumption A-Q1 | If delivered: a seeded one-byte difference in a policy skill gives non-zero; a nonexistent target gives non-zero |
-| FR-PKG-07 | The install procedure MUST use the canonical package definition, install to one documented layout, plus the per-client files of FR-HST-06, and verify that the interpreter used by the hook is resolvable at its configured trusted location (FR-SEC-11), so logging does not stop silently | P1 | 02 F-04, F-10, F-19; Assumption A-7 | Installing on a clean machine creates the documented layout; with the interpreter absent from its configured trusted location the install reports the problem and writes no hook configuration, even when an interpreter is present on the search path |
+| FR-PKG-07 | The install procedure MUST use the canonical package definition, install to one documented layout, plus the per-client files of FR-HST-06, and verify that a supported interpreter is available | P1 | 02 F-04, F-10, F-19; Assumption A-7 | Installing on a clean machine creates the documented layout; with no supported interpreter the install reports the problem and exits non-zero |
 | FR-PKG-08 | A frozen executable (see glossary) MUST NOT be declared the preferred or required entrypoint until a Windows smoke test passes. The test runs a request in a temporary workspace, asserts one JSON document on standard output and an existing curated entry, and the frozen build handles its child processes and bundled data. Q9 answered: the interpreter-based entrypoint is the supported one (A-Q9) | P1 | 02 F-34; 03 R-35; 03 Q9; Assumption A-Q9 | The smoke test is green on the Windows CI leg before any wording requires the executable |
 | FR-PKG-09 | If a Python distribution is supported (Q10 answered no, A-Q10; the requirement applies only if that answer is reversed): metadata MUST declare runtime dependencies and an interpreter floor equal to the tested floor, include policy skills (with their embedded initial file content), use unique top-level names, and keep lint tools in development dependencies. Build metadata MUST NOT be tracked. Default: the archive is the supported distribution (A-Q10) | P2 | 02 F-35; 03 R-41; 03 NG7; 03 Q10; Assumption A-Q10 | If delivered: install into a clean environment, import succeeds, policy skills are present |
 
@@ -360,12 +356,12 @@ New in v2.0. Source: owner request (2026-12-29); client facts in Appendix B. Pri
 | ID | Requirement | Pri | Source | Acceptance criterion |
 |---|---|---|---|---|
 | FR-HST-01 | The system MUST support Claude Code, OpenAI Codex, Google Antigravity and GitHub Copilot (CLI, and the VS Code Copilot harness). A further client MUST be addable by writing an adapter, with no change to coordination, trust, scoring or persistence code | P1 | Owner request; A-25 | Each listed client passes NFR-POR-05 and NFR-POR-06; a test adapter for a fictitious client is added with no change outside the adapter folder |
-| FR-HST-02 | All client-specific knowledge (file locations and formats, subagent call, hook events, model and tool controls, skill folders) MUST live in that client's adapter, which declares a versioned capability descriptor with the client version it was verified against | P1 | A-25; Appendix B | A dependency check finds no client name or client path outside adapters; a descriptor missing a capability field fails validation |
+| FR-HST-02 | All client-specific knowledge (file locations and formats, subagent call, model and tool controls, skill folders) MUST live in that client's adapter, which declares a versioned capability descriptor with the client version it was verified against | P1 | A-25; Appendix B | A dependency check finds no client name or client path outside adapters; a descriptor missing a capability field fails validation |
 | FR-HST-03 | Agent, role and instruction files for every client MUST be generated from one canonical source, and CI MUST fail when a generated file differs from a fresh generation. Where a client gives subagents no instruction files, the needed instructions MUST travel in the task prompt | P1 | 02 F-13, F-41; Appendix B | A hand edit of a generated file fails CI; a fixture client without instruction inheritance receives the instructions in the dispatch decision |
 | FR-HST-04 | For every guarantee and client the system MUST report an enforcement level: enforced, advisory or unavailable. A missing client capability MUST NOT weaken a guarantee silently; where a guarantee required for the task cannot hold, the result MUST be a blocked decision (which guarantees block is A-31) | P1 | NFR-REL-02; A-31 | Running the same request with each capability removed from a test adapter yields the declared level or a blocked decision, never an unmarked success |
 | FR-HST-05 | Dispatch MUST work with a flat topology (coordinator to subagent) and MUST NOT depend on nested subagent calls. On a client without subagents, roles MAY run one after another in the main session, recorded as not isolated; a required independent review MUST then return blocked | P1 | A-26; Appendix B | A test adapter without subagents completes a criticality P2 design task marked not isolated, and blocks a criticality P0 design task and any implementation task, because its mandatory review cannot be independent (FR-DSP-13) |
-| FR-HST-06 | Install, upgrade and uninstall MUST be provided per client, be idempotent, preserve the user's own instruction, hook and settings content, and a status operation MUST report, per installed client, the files present, whether hooks are active and the enforcement levels | P2 | Owner request; A-19 | Install twice then uninstall on a fixture with user content leaves that content byte-identical; an untrusted or disabled hook is reported as inactive |
-| FR-HST-07 | Several clients MAY use one workspace. They MUST share the log store and task ledger, each record MUST name the client, and one event MUST NOT be persisted twice when a client also reads another client's hook or agent files | P2 | A-32; Appendix B | A fixture delivering one event through two clients' hook files yields one checkpoint naming the client |
+| FR-HST-06 | Install, upgrade and uninstall MUST be provided per client, be idempotent, preserve the user's own instruction and settings content, and a status operation MUST report, per installed client, the files present and the enforcement levels | P2 | Owner request; A-19 | Install twice then uninstall on a fixture with user content leaves that content byte-identical |
+| FR-HST-07 | Several clients MAY use one workspace. They MUST share the log store and task ledger, each record MUST name the client, and one cycle MUST NOT be persisted twice when a client also reads another client's agent files | P2 | Appendix B | A fixture delivering one cycle through two clients' agent files yields one checkpoint naming the client |
 
 ### 5.11 Roles (FR-ROL)
 
@@ -390,24 +386,23 @@ New in v2.0. Source: owner request (2026-12-29).
 | ID | Requirement | Pri | Source | Acceptance criterion |
 |---|---|---|---|---|
 | NFR-SEC-01 | Every enforced gate (trust check, score gate, tier floor, placeholder check) MUST fail closed: a crash, missing or unreadable configuration or unknown setting results in denial, never allow. The requirement is delivered in stages, one per gate | P1 | 02 F-01, F-27, F-39; 05 §4(c)2 [V] | Fault injection yields denial for each gate in the release that delivers it: trust check in R0 (FR-SEC-02, FR-SEC-07); score gate in R1 (FR-CTR-06); tier floor in R1 (FR-MDL-03); placeholder check in R3 (FR-PER-04) |
-| NFR-SEC-02 | The system MUST NOT write any credential it reads or holds (for example provider keys read during catalog refresh) to any log or artifact, including the diagnostics log, opt-in debug output and the model catalog, and MUST NOT pass such credentials to the child processes it starts (A-24). Credentials MUST be read only from the environment variables the provider configuration names, only by the operation that needs them (catalog refresh), and held in process memory for that operation alone: the system MUST NOT persist, cache or prompt for them. Issuing, storing and rotating credentials is the user's environment's concern, not the system's. Persisted content MUST stay inside the curated log store, except opt-in debug output (FR-SEC-05) and the short-lived temporary transcript (FR-PER-07, deleted after it is read). A secret a user pastes into a prompt is prompt content, not a credential the system reads: it is persisted verbatim in the curated log store by design (no redaction engine, PNG-5) | P1 | 02 F-20, F-31; 05 §4(c)4 [V]; Assumption A-24 | With a canary credential in the environment, a full request cycle (including a helper script that prints its environment), a hook cycle and a catalog refresh, each run with debug off and with debug on, leave the canary in no persisted artifact, including the diagnostics log and debug output |
+| NFR-SEC-02 | The system MUST NOT write any credential it reads or holds (for example provider keys read during catalog refresh) to any log or artifact, including the diagnostics log, opt-in debug output and the model catalog, and MUST NOT pass such credentials to the child processes it starts (A-24). Credentials MUST be read only from the environment variables the provider configuration names, only by the operation that needs them (catalog refresh), and held in process memory for that operation alone: the system MUST NOT persist, cache or prompt for them. Issuing, storing and rotating credentials is the user's environment's concern, not the system's. Persisted content MUST stay inside the curated log store, except opt-in debug output (FR-SEC-05). A secret a user pastes into a prompt is prompt content, not a credential the system reads: it is persisted verbatim in the curated log store by design (no redaction engine, PNG-5) | P1 | 02 F-20, F-31; 05 §4(c)4 [V]; Assumption A-24 | With a canary credential in the environment, a full request cycle (including a helper script that prints its environment), a catch-up and a catalog refresh, each run with debug off and with debug on, leave the canary in no persisted artifact, including the diagnostics log and debug output |
 | NFR-SEC-03 | CI workflows MUST use least-privilege tokens (read-only by default), and a scheduled job MUST NOT exist unless it has something to do | P2 | 02 F-43; 03 R-43 | Every workflow declares read-only permissions; every scheduled job's trigger precondition exists in a fresh checkout |
 
 ### 6.2 Reliability (NFR-REL)
 
 | ID | Requirement | Pri | Source | Acceptance criterion |
 |---|---|---|---|---|
-| NFR-REL-01 | Logging hooks MUST be non-blocking and self-reporting (failures visible in the diagnostics log); the enforced gates defined in FR-SEC-02, FR-CTR-06, FR-MDL-03 and FR-PER-04 MUST fail closed | P1 | 05 §4(c)2 [V, Claude Code hooks page]; 02 F-10, F-11 | A crashed logging child leaves a visible error and does not block the host action; a failure in each listed gate denies |
+| NFR-REL-01 | Logging MUST be non-blocking and self-reporting (failures visible in the diagnostics log); the enforced gates defined in FR-SEC-02, FR-CTR-06, FR-MDL-03 and FR-PER-04 MUST fail closed | P1 | 02 F-10, F-11 | A failed log write leaves a visible error and does not block the request; a failure in each listed gate denies |
 | NFR-REL-02 | No component boundary MAY degrade silently: a swallowed error MUST emit a warning | P2 | 02 F-11, F-15 | A forced failure at each boundary produces one warning; the static-analysis quality gate in CI (gate type only; the gate ID is assigned by the design document) finds no unlogged broad error swallowing |
 | NFR-REL-03 | A crash during any write MUST leave the previous valid state | P2 | 02 F-32; 03 R-39 | Fault injection in each persistent store leaves the prior content readable |
-| NFR-REL-04 | Every child process and external call MUST be time-bounded (30 s for helper scripts; the 10 s budget for the after-tool hook entry and the 5 s budget for the before-tool hook entry, 02 F-10) | P1 | 02 F-21, F-10, F-30; 03 R-03, R-15, R-31 | No launch or call exists without a bound; hung stubs are terminated at the bound |
+| NFR-REL-04 | Every child process and external call MUST be time-bounded (30 s for helper scripts) | P1 | 02 F-21, F-10, F-30; 03 R-03, R-15, R-31 | No launch or call exists without a bound; hung stubs are terminated at the bound |
 
 ### 6.3 Performance (NFR-PRF)
 
 | ID | Requirement | Pri | Source | Acceptance criterion |
 |---|---|---|---|---|
 | NFR-PRF-01 | The dispatch path MUST make no network call and MUST NOT walk the workspace recursively | P1 | 02 F-30, F-26; 03 R-31, R-33 | With the network blocked and a large unrelated tree under the workspace, dispatch completes and instrumentation reports zero walks and zero network calls |
-| NFR-PRF-02 | Hook entry points MUST return within their budgets (10 s after-tool, 5 s before-tool; 02 F-10) independent of the amount of persistence work | P1 | 02 F-10; 03 R-15 | A fixture with a very large transcript still returns within the respective budget |
 | NFR-PRF-03 | Requests MUST NOT accumulate per-request files outside the curated log store, and the cost of a request MUST NOT grow with the history of earlier requests or with content outside the current workspace | P0 | 02 F-02, F-31, F-26 | After a run of earlier requests, one further request creates zero files outside the store; its file count and number of directories read are the same as for the first request in a fresh workspace, not counting the at most five lesson reads of FR-PER-19; the knowledge index lists at most 100 lessons |
 
 ### 6.4 Observability (NFR-OBS)
@@ -415,7 +410,7 @@ New in v2.0. Source: owner request (2026-12-29).
 | ID | Requirement | Pri | Source | Acceptance criterion |
 |---|---|---|---|---|
 | NFR-OBS-01 | Each checkpoint MUST carry cycle identifier, event fingerprint and acceptance status (01 §3.4). It MUST also carry the dispatch class and the model-resolution result (Assumption A-23: this extension is new) | P1 | 01 §3.4; 02 F-24, F-28; Assumption A-23 | A schema check on every checkpoint finds all five fields |
-| NFR-OBS-02 | Diagnostics MUST use the diagnostics stream and log, never standard output; an error in a detached child MUST be findable there | P1 | 02 F-25, F-10, F-11 | Diagnostics are absent from standard output; a stub failure is found in the log |
+| NFR-OBS-02 | Diagnostics MUST use the diagnostics stream and log, never standard output; an error in a child process MUST be findable there | P1 | 02 F-25, F-10, F-11 | Diagnostics are absent from standard output; a stub failure is found in the log |
 | NFR-OBS-03 | A telemetry summary MUST be computable, including the duplicate ratio and counts per acceptance status | P2 | 01 §3.4; Assumption A-13 | The summary tool run over a fixture prints both values |
 | NFR-OBS-04 | Security-relevant denials (rejected script paths, trust-level blocks, blocked model decisions) SHOULD be recorded in the diagnostics log | P2 | 04 m-6 (deferred there); Assumption A-15 | A rejection fixture leaves one diagnostics entry naming the reason |
 
@@ -423,8 +418,7 @@ New in v2.0. Source: owner request (2026-12-29).
 
 | ID | Requirement | Pri | Source | Acceptance criterion |
 |---|---|---|---|---|
-| NFR-POR-01 | Hooks are supported on Windows only and this MUST be documented, including the shell, the dependency on an interpreter at a configured trusted location (FR-SEC-11) and the install location. Portable hooks are excluded (Q2 answered, A-Q2) | P1 | 02 F-10; 03 R-16, NG4, Q2; Assumption A-Q2 | The documentation has a platform-support section stating these facts |
-| NFR-POR-02 | A single documented install layout MUST be used. Hook configuration and runtime helpers MUST locate package components from their own location, not from the working directory and not from an assumed nested layout | P1 | 02 F-09, F-19, F-44; 03 Q1 | Running the runtime and hook runner from an unrelated working directory finds all components |
+| NFR-POR-02 | A single documented install layout MUST be used. Runtime helpers MUST locate package components from their own location, not from the working directory and not from an assumed nested layout | P1 | 02 F-09, F-19, F-44; 03 Q1 | Running the runtime from an unrelated working directory finds all components |
 | NFR-POR-03 | Behaviour MUST NOT depend on filename case: agent-definition lookup is case-insensitive, no two files differ only by case, and a Linux CI leg verifies it. The agent file is not renamed (Q7 answered, A-Q7) | P1 | 02 F-07; 03 R-06, Q7; 04 B-2 | With only a differently-cased agent file present, packaging stages it and validation passes on both OS legs |
 | NFR-POR-04 | Windows behaviours MUST be handled: rooted and drive-relative path forms in containment checks, line-ending-independent comparisons, UTF-8 output | P2 | 04 B-1, B-3; 01 §3.8 | Tests include rooted and drive-relative paths and a CRLF versus LF index comparison |
 | NFR-POR-05 | Generated agent and instruction files MUST follow each supported client's documented conventions (Appendix B), and each client MUST be checked by a recorded load test before it is declared supported | P1 | 05 §2 C2 [V for instructions, S for agent files]; 05 §4(b)5 [V]; 03 Q7 | A manual check per client records the client version, that the agent loads and lists, and one dispatched request; the instruction files have no conflicting rules |
@@ -451,9 +445,7 @@ New in v2.0. Source: owner request (2026-12-29).
 
 | ID | Constraint | Source |
 |---|---|---|
-| C-1 | Host platforms are AI coding clients with an adapter (FR-HST-01); hooks remain Windows-only (C-2) | 01 §1; owner request (2026-12-29) |
-| C-2 | Hooks are Windows-only (shell wrapper and an interpreter; the earlier hooks found the interpreter on the path, 02 F-10, while the new hooks resolve it from a configured trusted location, FR-SEC-11) | 02 F-10 |
-| C-3 | The hook budgets are 10 s (after-tool) and 5 s (before-tool); the host enforcing them is UNVERIFIED | 02 F-10 |
+| C-1 | Host platforms are AI coding clients with an adapter (FR-HST-01) | 01 §1; owner request (2026-12-29) |
 | C-4 | Helper-script timeout is 30 s | 03 R-03 |
 | C-5 | At most 3 orchestration cycles per task | 01 §3.2 |
 | C-6 | The Orchestrator dispatches only to enabled roles of the role registry | 01 §2; FR-ROL-02 |
@@ -471,7 +463,6 @@ New in v2.0. Source: owner request (2026-12-29).
 | A-4 | The Agent Skills layout is the intended target; confirmed by the owner as the answer to OQ-4 on 2026-12-24 (06 §4 lists it as a candidate) | FR-SKL-03 |
 | A-5 | Inputs naming scripts or skills may be attacker-controlled. The diagnostics location for opt-in dumps is outside every working tree and outside the install root, which also keeps it out of version control | FR-SEC-01, FR-SEC-05 |
 | A-6 | The CLI result schema is documented and changes are additive; standard output is UTF-8 | FR-CLI-03, FR-CLI-04 |
-| A-7 | The install procedure can verify that the hook interpreter is resolvable at its configured trusted location (FR-SEC-11) | FR-PKG-07 |
 | A-8 | A concurrent-writer test is added in R3 to settle whether curated appends need locks | FR-PER-06 |
 | A-9 | The escalation count is recorded per cycle so the one-per-task cap can be audited | FR-DSP-06 |
 | A-11 | Language-style policies are in scope at lowest priority; the scope is code-comment and markdown conventions (01 §3.6). Confirmed by the owner as the answer to OQ-6 (2026-12-24) | FR-SKL-08 |
@@ -481,8 +472,7 @@ New in v2.0. Source: owner request (2026-12-29).
 | A-16 | Release grouping R0 to R5 is the owner's to approve; sequencing follows 03 order constraints | Section 8 |
 | A-17 | The runtime issues a dispatch ticket when a dispatch is planned and rejects a completion without a valid ticket. Rationale: it makes a skipped dispatch detectable and supports the status derivation of 02 F-37 and the gates of FR-DSP-07 and FR-DSP-08. It rests on the owner's answer to OQ-5: the host invokes subagents | FR-DSP-12 |
 | A-18 | The runtime refuses a second escalation for the same task, and an escalation counts as one cycle of the 3-cycle budget. The analysis assigns the cap to the coordinator and adds no counter (03 R-37, 02 F-38), and leaves retry and escalation accounting to the budget policy (01 §3.2). Every dispatch of work counts as one cycle: the first attempt, each retry after a failed, partial or rejected result (to the same or another subagent) and each escalation. A challenger review and its reconcile pass (FR-DSP-07) belong to the cycle of the work they review and count none | FR-DSP-05, FR-DSP-06 |
-| A-19 | The CLI offers an entry point for each runtime capability another requirement must invoke (index generation, log pruning, telemetry summary, hook runner) | FR-CLI-05 |
-| A-20 | Hook commands resolve the interpreter and runner from a configured trusted location rather than an ambient search path | FR-SEC-11 |
+| A-19 | The CLI offers an entry point for each runtime capability another requirement must invoke (index generation, log pruning, telemetry summary) | FR-CLI-05 |
 | A-21 | The local telemetry endpoint is an optional component | FR-SEC-09 |
 | A-22 | The clean slate deliberately reverses several deferrals recorded in 02 and 03, because no existing call sites constrain it: 02 F-15 (03 deferred the full split; here module boundaries are required, NFR-MNT-01), 02 F-22 (03 R-26 deferred; here one root locator, NFR-MNT-02), 02 F-13 (03 R-19 only added a header; here one policy tree, FR-SKL-01), 02 F-14 second half (03 deferred; here an explicit generation step and a metadata-only index, FR-SKL-04 and FR-SKL-05) and 02 F-33 (03 R-40 fix or remove; here no reload feature unless it works, FR-SKL-07) | Section 10 |
 | A-23 | Checkpoints also carry the dispatch class and the model-resolution result | NFR-OBS-01 |
@@ -494,18 +484,19 @@ New in v2.0. Source: owner request (2026-12-29).
 | A-29 | Project Manager is a built-in role that plans and reports and never dispatches | FR-ROL-07 |
 | A-30 | The runtime ranks skills from tags; the model does not rank from descriptions. Untagged external skills get tags from the user at approval. No match does not block by default | FR-SKL-09 to FR-SKL-14 |
 | A-31 | Where a client cannot enforce a guarantee, the task proceeds marked advisory, except criticality P0 work, which is blocked | FR-HST-04, FR-MDL-03 |
-| A-32 | Hooks stay Windows-only (owner answer A-Q2 is unchanged by multi-client support) | NFR-POR-01 |
 | A-33 | The model precedence chain is as written in FR-MDL-01 | FR-MDL-01 |
-| A-34 | Client hooks are a second line of defence only; the runtime ticket check stays the enforcement point, because hooks on several clients let the call through on error or timeout | FR-DSP-12, FR-HST-04 |
 | A-35 | The runtime scores missing artifacts 0 and does the arithmetic; the grade 1 or 2 comes from the reviewer of the work (Code Reviewer for implementation, challenger for design), otherwise from the Orchestrator, never from the author | FR-CTR-03 |
 | A-36 | The mandatory code review is a gate step like the challenger review: it keeps the dispatch class and counts no cycle | FR-DSP-13 |
+| A-37 | The catch-up age is 60 minutes: an older cycle with no checkpoint is recorded as incomplete. A later completion replaces the entry, so a slow cycle loses nothing | FR-PER-21 |
+| A-38 | A cycle's part of the client history starts at the user message that led to its plan call, found by the work ticket in the recorded plan result, and ends before the next user message or the next cycle's plan call. It is imported once a later user message exists or the file has been unchanged for the catch-up age | FR-PER-22 |
+| A-39 | Masking a short fixed list of secret shapes (private key blocks, access tokens with known prefixes, password and key assignments) is enough for imported text. It is not a redaction engine (03 NG5) and does not find every secret | FR-PER-22 |
 
 ### 7.3 Dependencies
 
 | ID | Dependency | Needed for | Source |
 |---|---|---|---|
-| D-1 | At least one supported client: subagent calls, hook events and skill folders as its capability descriptor states | Everything | 01 §1; Appendix B |
-| D-2 | An interpreter for the hook and CLI: Python 3.12 or later (owner decision, 2026-12-24). The hook uses it from a configured trusted location, never through the search path (FR-SEC-11) | FR-PER-09, FR-PKG-07, FR-SEC-11 | 02 F-10 |
+| D-1 | At least one supported client: subagent calls and skill folders as its capability descriptor states | Everything | 01 §1; Appendix B |
+| D-2 | An interpreter for the CLI: Python 3.12 or later (owner decision, 2026-12-24). | FR-PKG-07, FR-PER-20 | Owner decision (2026-12-24) |
 | D-3 | One cross-platform file-lock facility | FR-PER-06 | 02 F-32 |
 | D-4 | A data-validation library for suggestion records; declared in metadata where the product is installed | FR-PER-13, FR-PKG-09 | 02 F-35 |
 | D-5 | Client command-line tools, only for bounded local model discovery | FR-MDL-04 | 02 F-30 |
@@ -517,7 +508,6 @@ New in v2.0. Source: owner request (2026-12-29).
 
 | ID | Risk | Impact | Mitigation (requirement IDs) | Source |
 |---|---|---|---|---|
-| RK-1 | The host may kill a hook at 10 s (UNVERIFIED) | A checkpoint is lost mid-write | FR-PER-09, NFR-PRF-02, NFR-REL-03 | 02 F-10 |
 | RK-2 | Inputs to script execution may be attacker-controlled (UNVERIFIED) | Arbitrary script execution | FR-SEC-01 to FR-SEC-03, NFR-MNT-05 | 02 F-01 |
 | RK-3 | Frozen-executable behaviour is untested | Persistence fails in that build | FR-PKG-08 | 02 F-34 |
 | RK-4 | Provider discovery may page a large hub (UNVERIFIED) | Dispatch latency | FR-MDL-04, NFR-PRF-01 | 02 F-30 |
@@ -529,17 +519,16 @@ New in v2.0. Source: owner request (2026-12-29).
 | RK-10 | The tier floor raises model cost for criticality P0 to P2 | Cost | Intended; no default criticality (FR-INT-03) | 03 §8 |
 | RK-11 | Skipping network providers on dispatch may miss models | Fewer models | Explicit refresh (FR-MDL-05) | 03 §8 |
 | RK-12 | Fail-closed controls block legitimate work when misconfigured | False denials | The package root is an explicit allowed root (FR-SEC-08); denial reasons recorded (NFR-OBS-04) | 03 §8 |
-| RK-13 | The Copilot hook payload format is unverified | Hook runner mismatch | FR-PER-16 prefers structured fields; manual check (NFR-POR-05) | 05 §2 C2 [U] |
 | RK-14 | Lessons come from one implementation whose tests were never run | A lesson could be wrong | Every lesson becomes a testable criterion; runtime claims stay hypotheses | 07 |
 | RK-15 | No retention window for curated logs | Unbounded total growth; monthly files bound only the size of each | FR-PER-08 (inactive until set, stated openly) | 03 Q8 |
 | RK-16 | Concurrent writers may exist (UNVERIFIED) | Lost or interleaved entries | FR-PER-05, FR-PER-06 | 02 F-32 |
 | RK-17 | External consumers of any index or package form are unknown | A change breaks them | Q4 and Q10 answers (section 9.1) | 03 Q4, Q10 |
 | RK-18 | The host, not the runtime, invokes subagents (OQ-5 answer) | A skipped dispatch could go undetected | FR-DSP-12 (A-17), OQ-5 | Assumption A-17 |
-| RK-19 | A planted program found through the user's search path could replace the hook interpreter | Arbitrary code run by the hook | FR-SEC-11 | Assumption A-20; 02 F-10 |
 | RK-20 | Client conventions change often (the VS Code Local harness is deprecated for removal in February 2027) | An adapter silently stops working | FR-HST-02, FR-HST-06, NFR-POR-05 | Appendix B |
 | RK-21 | A discovered skill or role carries injected instructions | The coordinator or a subagent is steered | FR-SEC-12 to FR-SEC-14 | A-28 |
 | RK-22 | The model has a shell under the user's account and could approve an item or edit the approval store; clients also load skills natively, outside this matching | Approval is not a hard boundary | Stated residual; FR-HST-04 reports it as advisory | A-28 |
-| RK-23 | Client hooks fail open on error or timeout on several clients | A hook-based denial is skipped | Runtime ticket check (A-34) | Appendix B |
+| RK-24 | The coordinator handles a request without calling the runtime, so nothing is logged | The cycle is missing from the logs | Reported as advisory (FR-PER-20); catch-up covers cycles that were planned (FR-PER-21) | Owner decision (2026-12-29) |
+| RK-25 | A client changes its history format or deletes history before the next import, or imported text holds a secret the masking misses | A transcript is missing, or a secret stays in the store until it expires | FR-PER-22 (warn, report capture level), FR-SEC-06, FR-PER-08 (30 days), NFR-POR-05 | Owner decision (2026-12-29) |
 
 ---
 
@@ -550,15 +539,15 @@ Releases regroup the 06 roadmap (Now, Next, Later) and 03 phases 0 to 10 for a c
 | Release | Theme | Derived from | Requirement IDs delivered | Open questions gating it |
 |---|---|---|---|---|
 | R0 | Secure foundation and hermetic harness | 03 phases 0 and 1; 06 Now; 02 top 10 items 1 to 3, 6, 8 | FR-SEC-01, FR-SEC-02, FR-SEC-03, FR-SEC-05, FR-SEC-06, FR-SEC-07, FR-SEC-08, FR-PKG-01, FR-CLI-01, NFR-SEC-01 (trust-check stage), NFR-PRF-03, NFR-MNT-03, NFR-MNT-05 | None (Q5 answered by the owner) |
-| R1 | Core coordination, built-in roles, bundled-skill matching, first two clients (Claude Code, Copilot CLI) | 03 phase 9 first part; 06 Next (runtime correctness); product capabilities of 01 | FR-INT-01, FR-INT-02, FR-INT-03, FR-DSP-01 to FR-DSP-08, FR-DSP-11, FR-DSP-12 (with FR-DSP-03), FR-CTR-01 to FR-CTR-08, FR-MDL-01 to FR-MDL-07, FR-PER-01, FR-PER-02, FR-PER-03, FR-PER-12, FR-PER-14, FR-SKL-01, FR-SKL-02, FR-SKL-04, FR-SKL-05, FR-SEC-04, FR-CLI-02, FR-CLI-03, FR-CLI-05, FR-DSP-13, FR-DSP-14, FR-DSP-15, FR-HST-01, FR-HST-02, FR-HST-03, FR-HST-04, FR-HST-05, FR-ROL-01 to FR-ROL-05, FR-ROL-07, FR-SKL-11, FR-SKL-12, FR-SKL-13, NFR-POR-06, NFR-SEC-02, NFR-SEC-01 (score-gate and tier-floor stages), NFR-REL-04, NFR-PRF-01, NFR-OBS-01, NFR-MNT-01, NFR-MNT-02 | None (Q4, Q12 and OQ-5 answered by the owner) |
-| R2 | Packaging, CI and platform hardening, remaining clients (Codex, Antigravity) | 03 phases 2, 3, 4a, 5, 10 (metadata part); 06 Next | FR-PKG-02 to FR-PKG-05, FR-PKG-07, FR-HST-06, FR-HST-07, FR-SEC-11 (install-location part), FR-CLI-04, NFR-MNT-04, NFR-MNT-08, NFR-POR-02 to NFR-POR-05, NFR-SEC-03 | None (Q3 and Q7 answered by the owner) |
-| R3 | Persistence and hook reliability | 03 phase 6; 06 Next | FR-PER-04 to FR-PER-11, FR-PER-13, FR-PER-15, FR-PER-16, FR-PER-17, FR-PER-18, FR-PER-19, FR-SEC-09, FR-SEC-11, NFR-SEC-01 (placeholder-check stage), NFR-REL-01, NFR-REL-02, NFR-REL-03, NFR-PRF-02, NFR-OBS-02, NFR-OBS-03, NFR-OBS-04, NFR-POR-01 | None (Q8 and Q2 answered by the owner) |
+| R1 | Core coordination, built-in roles, bundled-skill matching, first two clients (Claude Code, Copilot CLI) | 03 phase 9 first part; 06 Next (runtime correctness); product capabilities of 01 | FR-INT-01, FR-INT-02, FR-INT-03, FR-DSP-01 to FR-DSP-08, FR-DSP-11, FR-DSP-12 (with FR-DSP-03), FR-CTR-01 to FR-CTR-08, FR-MDL-01 to FR-MDL-07, FR-PER-01, FR-PER-02, FR-PER-12, FR-PER-14, FR-PER-20, FR-SKL-01, FR-SKL-02, FR-SKL-04, FR-SKL-05, FR-SEC-04, FR-CLI-02, FR-CLI-03, FR-CLI-05, FR-DSP-13, FR-DSP-14, FR-DSP-15, FR-HST-01, FR-HST-02, FR-HST-03, FR-HST-04, FR-HST-05, FR-ROL-01 to FR-ROL-05, FR-ROL-07, FR-SKL-11, FR-SKL-12, FR-SKL-13, NFR-POR-06, NFR-SEC-02, NFR-SEC-01 (score-gate and tier-floor stages), NFR-REL-04, NFR-PRF-01, NFR-OBS-01, NFR-MNT-01, NFR-MNT-02 | None (Q4, Q12 and OQ-5 answered by the owner) |
+| R2 | Packaging, CI and platform hardening, remaining clients (Codex, Antigravity) | 03 phases 2, 3, 4a, 5, 10 (metadata part); 06 Next | FR-PKG-02 to FR-PKG-05, FR-PKG-07, FR-HST-06, FR-HST-07, FR-CLI-04, NFR-MNT-04, NFR-MNT-08, NFR-POR-02 to NFR-POR-05, NFR-SEC-03 | None (Q3 and Q7 answered by the owner) |
+| R3 | Persistence and log reliability | 03 phase 6; 06 Next | FR-PER-04, FR-PER-05, FR-PER-06, FR-PER-08, FR-PER-10, FR-PER-11, FR-PER-13, FR-PER-15, FR-PER-17, FR-PER-18, FR-PER-19, FR-SEC-09, FR-PER-21, FR-PER-22, NFR-SEC-01 (placeholder-check stage), NFR-REL-01, NFR-REL-02, NFR-REL-03, NFR-OBS-02, NFR-OBS-03, NFR-OBS-04 | None (Q8 answered by the owner) |
 | R4 | External skills and roles; policy consistency, drift control, optional behaviour | 03 phases 7 and 9 rest; 06 Later | FR-DSP-09, FR-DSP-10, FR-ROL-06, FR-SKL-09, FR-SKL-10, FR-SKL-14, FR-SKL-15, FR-SEC-12, FR-SEC-13, FR-SEC-14, FR-SKL-03, FR-SKL-06, FR-SKL-07, FR-SKL-08, FR-SEC-10, NFR-MNT-06, NFR-MNT-07 | None (OQ-6 answered by the owner) |
 | R5 | Gated distribution and mirror items | 03 phases 4b and 10; 06 Later | FR-PKG-06, FR-PKG-08, FR-PKG-09 | None open. Q1, Q9 and Q10 were answered no (A-Q1, A-Q9, A-Q10): FR-PKG-06 and FR-PKG-09 are not delivered unless an answer is reversed, and FR-PKG-08 holds as a constraint (no frozen entrypoint is declared) |
 
-Order constraints added in v2.0: external skills and roles (R4) ship only together with FR-SEC-12 to FR-SEC-14; client support in FR-HST-01 completes in R2; in R1 and R2 the hook-dependent parts of FR-PKG-02, FR-PKG-07, FR-SEC-11, FR-CLI-05 and NFR-REL-04 are verified when the hook runner arrives in R3.
+Order constraints added in v2.0: external skills and roles (R4) ship only together with FR-SEC-12 to FR-SEC-14; client support in FR-HST-01 completes in R2.
 
-Order constraints (from 03 §6): R0 before R2, so build outputs are ignored before packaging is consolidated; R0's hermetic harness (NFR-MNT-03) before R1 and R3 tests; the transcript deletion in FR-PER-07 ships together with the detached runner of FR-PER-09; the CLI-output change (FR-CLI-01) lands before the skill-routing change (FR-PER-12). FR-DSP-12 ships with FR-DSP-03 (same dispatch record). In R1 the concurrent class is in scope for classification, precedence, ticketing and deliverable attribution only (FR-DSP-01, FR-DSP-02, FR-DSP-12). Concurrent-result ranking (FR-DSP-09) and aggregate status derivation (FR-DSP-10) arrive in R4, so R1 concurrent fixtures assert neither the winner nor the aggregate status. FR-PER-14 in R1 is validated through its CLI paths only (the initialize operation and initialization before the first write of a plan); the session-start trigger needs the hook entry and is validated in R3 with FR-PER-09. NFR-SEC-01 is delivered in three stages (R0, R1, R3), one per gate, as its acceptance criterion states. Nothing for adaptive scoring (PNG-6) or portable hooks (PNG-4) is scheduled.
+Order constraints (from 03 §6): R0 before R2, so build outputs are ignored before packaging is consolidated; R0's hermetic harness (NFR-MNT-03) before R1 and R3 tests; the CLI-output change (FR-CLI-01) lands before the skill-routing change (FR-PER-12). FR-DSP-12 ships with FR-DSP-03 (same dispatch record). In R1 the concurrent class is in scope for classification, precedence, ticketing and deliverable attribution only (FR-DSP-01, FR-DSP-02, FR-DSP-12). Concurrent-result ranking (FR-DSP-09) and aggregate status derivation (FR-DSP-10) arrive in R4, so R1 concurrent fixtures assert neither the winner nor the aggregate status. NFR-SEC-01 is delivered in three stages (R0, R1, R3), one per gate, as its acceptance criterion states. Nothing for adaptive scoring (PNG-6) is scheduled.
 
 ---
 
@@ -571,8 +560,8 @@ Each question was given a default Assumption so that work could proceed; the own
 | Q-id | Topic | What it gates | Answer |
 |---|---|---|---|
 | Q1 | Is an in-source mirror of an installed copy supported (03 Q1; install layout itself is in use) | FR-PKG-06, link style in FR-SKL-06, install-layout wording in NFR-POR-02 | Answered (owner, 2026-12-24). A-Q1: no mirror; one source tree and one install layout; the parity check is not delivered |
-| Q2 | Must hooks run on non-Windows hosts | Depth of NFR-POR-01 | Answered (owner, 2026-12-24). A-Q2: Windows only, documented |
-| Q3 | Which extra documents belong in the package | Completion of the FR-PKG-02 member list | Answered (owner, 2026-12-24). A-Q3: only what is needed to run (agent definition, policy skills, templates, runtime, hook runner); since 2026-12-29 template content is embedded in the policy files and there is no templates folder |
+| Q2 | Must hooks run on non-Windows hosts | None | Closed (owner, 2026-12-29): the system uses no client hooks |
+| Q3 | Which extra documents belong in the package | Completion of the FR-PKG-02 member list | Answered (owner, 2026-12-24). A-Q3: only what is needed to run (agent definition, policy skills, templates, runtime); since 2026-12-29 template content is embedded in the policy files and there is no templates folder |
 | Q4 | Does anything read full text embedded in the skill index; answered in-repo only (none); external consumers unknown | FR-SKL-05 | Answered (owner, 2026-12-24). A-Q4: metadata-only index |
 | Q5 | Is a tracked build archive intentional | FR-PKG-01 form | Answered (owner, 2026-12-24). A-Q5: no tracked archive |
 | Q6 | Keep the extra deployment helpers | Not applicable to a clean slate (one packager by FR-PKG-02) | Informational |
@@ -599,7 +588,6 @@ Questions raised by v2.0. OQ-12 is answered; for the others the default is what 
 | OQ-id | Question | Default in this draft |
 |---|---|---|
 | OQ-7 | Which clients, in which order? | Claude Code and Copilot CLI in R1, Codex and Antigravity in R2 (A-25) |
-| OQ-8 | Must hooks now run on macOS and Linux, since many users of these clients do not use Windows? | No; A-Q2 stands (A-32) |
 | OQ-9 | What happens when a client cannot enforce a guarantee? | Proceed marked advisory; block criticality P0 (A-31) |
 | OQ-10 | May workspace skills and roles ever be approved? | Yes, one by one, pinned to a digest (A-28) |
 | OQ-11 | May Project Manager dispatch? | No (A-29) |
@@ -611,7 +599,6 @@ Questions raised by v2.0. OQ-12 is answered; for the others the default is what 
 | Claim | Source | Effect in this document |
 |---|---|---|
 | Attacker control of script and skill inputs (F-01) | 02 F-01 | Treated as untrusted by design (FR-SEC-01); no requirement states it as fact |
-| The host kills a hook at 10 s | 02 F-10 | FR-PER-09 only requires returning inside the budget |
 | Frozen-executable behaviour with child processes | 02 F-34; 07 | FR-PKG-08 forbids preferring it until tested |
 | A package hub is paged without limit during discovery | 02 F-30; 07 | FR-MDL-04 bounds discovery regardless |
 | The substring-exclusion packaging defect (F-06) behaves as described at run time; the script was not executed | 02 F-06 | FR-PKG-03 and FR-PKG-04 are written as design rules with acceptance criteria that test it |
@@ -622,7 +609,7 @@ Questions raised by v2.0. OQ-12 is answered; for the others the default is what 
 | Whether adaptive scoring targets the model or the runtime | 02 F-29; 03 Q12 | FR-MDL-07 |
 | Necessity of execution-policy bypass flags | 02 F-21 | FR-SEC-04 requires justification |
 | Runtime behaviours inferred from reading code (score crash path, mixed output, skill-usage inflation) | 07 | Each has an acceptance criterion that tests it |
-| Copilot agent-file details, auto-delegation, hook payloads, guardrail scope on handoff | 05 §2 C2 [S, U]; 05 §4(a)8 [S] | Not used as fact; manual checks (NFR-POR-05) |
+| Copilot agent-file details, auto-delegation, guardrail scope on handoff | 05 §2 C2 [S, U]; 05 §4(a)8 [S] | Not used as fact; manual checks (NFR-POR-05) |
 | Standard tracing conventions status | 05 §4(c)6 [U] | PNG-9 |
 | A manifest-versus-files parity check being standard practice | 05 §4(b)7 [U] | FR-PKG-06 stays conditional |
 
@@ -639,7 +626,7 @@ Questions raised by v2.0. OQ-12 is answered; for the others the default is what 
 
 ## 10. Traceability Matrix: Finding to Requirement
 
-This matrix maps all 44 findings (F-01 to F-44) to the requirements of sections 5 and 6 (137 in v2.0; those new in v2.0 come from the owner request and appear in section 11). Dispositions: Addressed; Avoided by design; Deferred (with the NG or Q that defers it). Release is the release that contains the requirements mapped to the finding.
+This matrix maps all 44 findings (F-01 to F-44) to the requirements of sections 5 and 6 (133 in v2.0; those new in v2.0 come from the owner request and appear in section 11). Dispositions: Addressed; Avoided by design; Deferred (with the NG or Q that defers it). Release is the release that contains the requirements mapped to the finding.
 
 Deliberate reversal of deferrals (Assumption A-22): the clean slate reverses these dispositions of 02 and 03, because no existing call sites constrain a new design: 02 F-15 (03 deferred the full split; here NFR-MNT-01), 02 F-22 (03 R-26 deferred; here NFR-MNT-02), 02 F-13 (03 R-19 added only a header; here FR-SKL-01), 02 F-14 second half (03 deferred; here FR-SKL-04 and FR-SKL-05) and 02 F-33 (03 R-40 allowed fixing or removing; here FR-SKL-07). All other dispositions agree with 02 and 03 (02 F-08, F-19, F-29, F-34 and F-35 keep the dispositions of 02 and 03; F-37, gated there on 03 Q11, is addressed now that Q11 is answered).
 
@@ -654,7 +641,7 @@ Deliberate reversal of deferrals (Assumption A-22): the clean slate reverses the
 | F-07 | Agent file name case differed across references; case-sensitive hosts miss it | FR-PKG-05, NFR-POR-03 | Addressed (rename Deferred, 03 Q7) | R2 |
 | F-08 | A parity check passed vacuously and ran nowhere in CI | FR-PKG-06 | Avoided by design (no mirror); conditional check Deferred (03 Q1) | R5 |
 | F-09 | Tests assumed an install layout absent from the source; some contained no tests | NFR-MNT-03, NFR-POR-02 | Addressed | R0, R2 |
-| F-10 | Hooks are Windows-only, depend on the interpreter path and could outlive their budget | FR-PER-09, FR-PKG-07, FR-SEC-11, NFR-REL-01, NFR-REL-04, NFR-PRF-02, NFR-OBS-02, NFR-POR-01 | Addressed (portable hooks Deferred, 03 NG4, 03 Q2) | R1, R2, R3 |
+| F-10 | Hooks are Windows-only, depend on the interpreter path and could outlive their budget | FR-PER-20, FR-PKG-07 | Closed by removing hooks (owner, 2026-12-29) | R1, R2 |
 | F-11 | Detached children discarded their output, losing errors | FR-PER-10, NFR-REL-01, NFR-REL-02, NFR-OBS-02 | Addressed | R3 |
 | F-12 | Score thresholds duplicated across many places | FR-CTR-04, NFR-MNT-06 | Addressed | R1, R4 |
 | F-13 | Two policy trees each claiming authority | FR-SKL-01 | Avoided by design | R1 |
@@ -664,7 +651,7 @@ Deliberate reversal of deferrals (Assumption A-22): the clean slate reverses the
 | F-17 | Broken links and an escalation target outside the declared subagents | FR-DSP-04, FR-SKL-06 | Addressed | R1, R4 |
 | F-18 | CI lacked Windows, blocking lint, dependencies and packager tests | NFR-MNT-04, NFR-MNT-08, FR-PKG-05 | Addressed | R2 |
 | F-19 | Support for an in-source mirror layout was never decided | FR-PKG-06, FR-PKG-07, NFR-POR-02 | Avoided by design (no mirror; Q1 answered, A-Q1) | R2, R5 |
-| F-20 | No redaction; prompts persisted verbatim; exposure paths existed | FR-SEC-05, FR-SEC-06, FR-PER-07, NFR-SEC-02 | Addressed (redaction engine Deferred, 03 NG5) | R0, R3 |
+| F-20 | No redaction; prompts persisted verbatim; exposure paths existed | FR-SEC-05, FR-SEC-06, NFR-SEC-02 | Addressed (redaction engine Deferred, 03 NG5) | R0, R3 |
 | F-21 | Child processes lacked timeouts; permissive execution-policy flags | FR-SEC-03, FR-SEC-04, FR-MDL-04, FR-PER-13, NFR-REL-04 | Addressed (bypass-flag necessity UNVERIFIED, justification required) | R0, R1, R3 |
 | F-22 | Root discovery reimplemented with different markers | NFR-MNT-02 | Avoided by design | R1 |
 | F-23 | Dispatch-class prose and code drifted; one of four values tested | FR-DSP-02, NFR-MNT-06 | Addressed | R1, R4 |
@@ -675,7 +662,7 @@ Deliberate reversal of deferrals (Assumption A-22): the clean slate reverses the
 | F-28 | The criticality tier floor was documented but not enforced | FR-INT-03, FR-MDL-02, FR-MDL-03, FR-MDL-06, NFR-OBS-01 | Addressed | R1 |
 | F-29 | Adaptive model scoring was documented but not implemented | FR-MDL-07 | Deferred (03 NG6, 03 Q12) | R1 |
 | F-30 | Network and unbounded discovery ran on the dispatch path | FR-MDL-04, FR-MDL-05, NFR-PRF-01, NFR-REL-04 | Addressed | R1 |
-| F-31 | Transcripts stayed in the temporary location and nothing was pruned | FR-PER-07, FR-PER-08, NFR-SEC-02, NFR-PRF-03 | Addressed (window gated, 03 Q8) | R0, R3 |
+| F-31 | Transcripts stayed in the temporary location and nothing was pruned | FR-PER-08, NFR-SEC-02, NFR-PRF-03 | Addressed (window gated, 03 Q8) | R3 |
 | F-32 | Unlocked, non-atomic writes; broken fallback lock; unclosed connections | FR-PER-05, FR-PER-06, NFR-REL-03, NFR-MNT-04 | Addressed (append locking gated on evidence) | R2, R3 |
 | F-33 | The policy reloader watched a non-existent directory | FR-SKL-07 | Avoided by design | R4 |
 | F-34 | A frozen executable was made mandatory without a smoke test | FR-PKG-08 | Deferred (03 Q9) | R5 |
@@ -732,23 +719,22 @@ P0 coverage: F-01 (FR-SEC-01, FR-SEC-02, FR-SEC-03), F-02 (FR-SEC-05, NFR-PRF-03
 | FR-MDL-07 | F-29 | 03 R-30, 03 NG6, 03 Q12 |
 | FR-PER-01 | None | 01 §3.4 |
 | FR-PER-02 | None | 01 §3.4 |
-| FR-PER-03 | None | 01 §3.4 |
 | FR-PER-04 | F-40 | 03 R-38 |
 | FR-PER-05 | F-32 | 03 R-39 |
 | FR-PER-06 | F-32 | 03 R-39; A-8 |
-| FR-PER-07 | F-31, F-20 | 03 R-32 |
 | FR-PER-08 | F-31, F-41 | 03 R-32, 03 Q8 |
-| FR-PER-09 | F-10 | 03 R-15; 05 §4(c)2 |
 | FR-PER-10 | F-11 | 03 R-17 |
 | FR-PER-11 | F-15, F-04 | 03 R-17 |
 | FR-PER-12 | F-26 | 03 R-33 |
 | FR-PER-13 | F-44, F-21 | 01 §3.3; 03 R-44 |
 | FR-PER-14 | None | 01 §3.3 |
 | FR-PER-15 | None | 01 §3.4 |
-| FR-PER-16 | None | 05 §4(c)1 |
 | FR-PER-17 | None | Owner request (2026-12-29) |
 | FR-PER-18 | None | Owner request (2026-12-29) |
 | FR-PER-19 | None | Owner request (2026-12-29) |
+| FR-PER-20 | None | Owner request (2026-12-29) |
+| FR-PER-21 | None | Owner request (2026-12-29) |
+| FR-PER-22 | None | Owner request (2026-12-29) |
 | FR-SKL-01 | F-13 | 03 R-19; 06 §3 A-4 |
 | FR-SKL-02 | F-41 | 01 §1, 01 §3.1 |
 | FR-SKL-03 | None | 05 §4(b)1, 05 §4(b)3; 06 §3 AD-1; A-4 |
@@ -767,7 +753,6 @@ P0 coverage: F-01 (FR-SEC-01, FR-SEC-02, FR-SEC-03), F-02 (FR-SEC-05, NFR-PRF-03
 | FR-SEC-08 | F-27 | 03 R-29 |
 | FR-SEC-09 | F-42 | 03 R-43; A-21 |
 | FR-SEC-10 | None | 05 §4(a)6; 06 §3 AD-5 |
-| FR-SEC-11 | F-10 | 05 §4(c)4; A-20 |
 | FR-CLI-01 | F-25 | 03 R-27 |
 | FR-CLI-02 | F-25, F-40 | 03 R-38 |
 | FR-CLI-03 | None | 03 §5.6; A-6 |
@@ -790,13 +775,11 @@ P0 coverage: F-01 (FR-SEC-01, FR-SEC-02, FR-SEC-03), F-02 (FR-SEC-05, NFR-PRF-03
 | NFR-REL-03 | F-32 | 03 R-39 |
 | NFR-REL-04 | F-21, F-10, F-30 | 03 R-03, R-15, R-31 |
 | NFR-PRF-01 | F-30, F-26 | 03 R-31, R-33 |
-| NFR-PRF-02 | F-10 | 03 R-15 |
 | NFR-PRF-03 | F-02, F-31, F-26 | None |
 | NFR-OBS-01 | F-24, F-28 | 01 §3.4; A-23 |
 | NFR-OBS-02 | F-25, F-10, F-11 | None |
 | NFR-OBS-03 | None | 01 §3.4; A-13 |
 | NFR-OBS-04 | None | 04 m-6; A-15 |
-| NFR-POR-01 | F-10 | 03 R-16, 03 NG4, 03 Q2 |
 | NFR-POR-02 | F-09, F-19, F-44 | 03 Q1 |
 | NFR-POR-03 | F-07 | 03 R-06, 03 Q7; 04 B-2 |
 | NFR-POR-04 | None | 04 B-1, 04 B-3; 01 §3.8 |
@@ -838,7 +821,7 @@ P0 coverage: F-01 (FR-SEC-01, FR-SEC-02, FR-SEC-03), F-02 (FR-SEC-05, NFR-PRF-03
 | FR-SEC-14 | F-01 | A-28 |
 | NFR-POR-06 | None | A-25; Appendix B |
 
-Counts: functional requirements 109 (INT 3, DSP 15, CTR 8, MDL 7, PER 19, SKL 15, SEC 14, CLI 5, PKG 9, HST 7, ROL 7); non-functional requirements 28 (SEC 3, REL 4, PRF 3, OBS 4, POR 6, MNT 8); total 137. P0 requirements: FR-SEC-01, FR-SEC-02, FR-SEC-03, FR-SEC-05, FR-SEC-12, FR-SEC-13, FR-SEC-14, FR-PKG-01, NFR-PRF-03, NFR-MNT-05 (FR-SEC-12 to FR-SEC-14 gate R4, where external content first becomes usable).
+Counts: functional requirements 107 (INT 3, DSP 15, CTR 8, MDL 7, PER 18, SKL 15, SEC 13, CLI 5, PKG 9, HST 7, ROL 7); non-functional requirements 26 (SEC 3, REL 4, PRF 2, OBS 4, POR 5, MNT 8); total 133. P0 requirements: FR-SEC-01, FR-SEC-02, FR-SEC-03, FR-SEC-05, FR-SEC-12, FR-SEC-13, FR-SEC-14, FR-PKG-01, NFR-PRF-03, NFR-MNT-05 (FR-SEC-12 to FR-SEC-14 gate R4, where external content first becomes usable).
 
 ---
 
@@ -1161,13 +1144,13 @@ Collected on 2026-12-29 by a research subagent from vendor pages read through a 
 | Nested subagents | 3 levels [V] | 1 [S], current [U] | 10 [V] | limited; documented default inconsistent [V] |
 | Skill folders [V] | .claude/skills (.agents/skills not listed) | .agents/skills; descriptions hidden by default | .agents/skills and others | .github, .agents, .claude skills; first found wins |
 | Deny a subagent call before it runs | Yes [V] | Yes [V] | Likely (inference) | Yes [V] |
-| Hook failure | Timeout lets the call through [V] | Error or timeout can let it through [V] | Lets it through [V] | Error blocks, timeout lets it through [V] |
 | Per-agent model [V] | Yes | Yes | Two tiers or inherit | Yes |
 | Per-agent tool limit [V] | Allow-list | Coarse | Allow-list | List |
+| Readable chat history file | Yes, one JSON Lines file per session under the user's .claude/projects folder (seen on one Windows machine, 2026-12-29) | [U] | [U] | [U] |
 
-Other notes: Copilot custom subagents get repository instructions only if the definition asks for it [V, CLI]; Codex skips changed non-managed hooks until re-trusted [V]; several clients also read other clients' agent, skill or hook folders [V]; the VS Code Local agent harness is deprecated, removal February 2027 [V].
+Other notes: Copilot custom subagents get repository instructions only if the definition asks for it [V, CLI]; several clients also read other clients' agent or skill folders [V]; the VS Code Local agent harness is deprecated, removal February 2027 [V].
 
-Sources: [Claude Code sub-agents](https://code.claude.com/docs/en/sub-agents), [skills](https://code.claude.com/docs/en/skills), [hooks](https://code.claude.com/docs/en/hooks), [memory](https://code.claude.com/docs/en/memory); [Codex AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [skills](https://learn.chatgpt.com/docs/build-skills), [hooks](https://learn.chatgpt.com/docs/hooks); [Antigravity subagents](https://antigravity.google/docs/subagents/), [skills](https://antigravity.google/docs/skills/), [hooks](https://antigravity.google/docs/hooks/); [Copilot hooks](https://docs.github.com/en/copilot/reference/hooks-reference), [CLI reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference), [VS Code hooks](https://code.visualstudio.com/docs/agent-customization/hooks); [Agent Skills specification](https://agentskills.io/specification).
+Sources: [Claude Code sub-agents](https://code.claude.com/docs/en/sub-agents), [skills](https://code.claude.com/docs/en/skills), [memory](https://code.claude.com/docs/en/memory); [Codex AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [skills](https://learn.chatgpt.com/docs/build-skills); [Antigravity subagents](https://antigravity.google/docs/subagents/), [skills](https://antigravity.google/docs/skills/), [CLI reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference); [Agent Skills specification](https://agentskills.io/specification).
 ---
 
 ## Appendix C. Reconciliation with docs/rules
@@ -1207,6 +1190,5 @@ The folder rules/ (14 policy files, dated May to June 2026) was compared with th
 ### C.3 Housekeeping in rules/
 
 - The files name one client (Copilot folders, .github/agents paths, runSubagent). They need the neutral source and generation of FR-HST-03 before other clients can use them.
-- Referenced files are absent: OPERATIONAL_TRUTH.md and the hooks tests.
 - A rules folder kept beside policy skills is the two-tree condition of 02 F-13 and FR-SKL-01. Move the content into the bundled policy skills, or name rules/ as the single tree.
 - This package says it carries no identifiers from the earlier workspace; rules/ does. Keep it outside the package when the package is copied.

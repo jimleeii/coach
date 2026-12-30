@@ -37,7 +37,7 @@ for name, heads in HEADINGS.items():
 
 prd, sad = text.get("PRD-SRS.md", ""), text.get("SAD-SDD.md", "")
 defined = set(REQ.findall(prd))
-check(len(defined) == 137, f"PRD defines 137 requirements (found {len(defined)})")
+check(len(defined) == 133, f"PRD defines 133 requirements (found {len(defined)})")
 missing = sorted(r for r in defined if r not in sad)
 check(not missing, "every PRD requirement is traced in SAD-SDD" + (f" (missing: {missing})" if missing else ""))
 for name in ("PRD-SRS.md", "SAD-SDD.md"):
