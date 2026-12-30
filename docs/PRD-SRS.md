@@ -1192,7 +1192,7 @@ Sources: [Claude Code sub-agents](https://code.claude.com/docs/en/sub-agents), [
 
 ## Appendix C. Reconciliation with docs/rules
 
-The folder rules/ (14 policy files, dated May to June 2026) was compared with this draft on 2026-12-29. The owner stated on 2026-12-29 that rules/ is the current policy. The requirements stay the baseline for the new product, whose policy skills are seeded from rules/. RC-2 is decided (rubric adopted) and OQ-12 (mandatory review). Where another conflict existed, this draft keeps the value confirmed on 2026-12-24, and the rule files were updated to match on 2026-12-29 at the owner's request. The table records what the rules said before that update.
+The folder rules/ (14 policy files) was compared with this draft on 2026-12-29. The owner stated on 2026-12-29 that rules/ is the current policy. The requirements stay the baseline for the new product, whose policy skills are seeded from rules/. RC-2 is decided (rubric adopted) and OQ-12 (mandatory review). Where another conflict existed, this draft keeps the value confirmed on 2026-12-24, and the rule files were updated to match on 2026-12-29 at the owner's request. The table records what the rules said before that update.
 
 ### C.1 Conflicts
 
@@ -1226,6 +1226,6 @@ The folder rules/ (14 policy files, dated May to June 2026) was compared with th
 
 ### C.3 Housekeeping in rules/
 
-- The files name one client (Copilot folders, .github/agents paths, runSubagent). They need the neutral source and generation of FR-HST-03 before other clients can use them.
+- The files no longer name a client's folders or calls. Generating per-client files from them is still FR-HST-03.
 - A rules folder kept beside policy skills is the two-tree condition of 02 F-13 and FR-SKL-01. Move the content into the bundled policy skills, or name rules/ as the single tree.
-- This package says it carries no identifiers from the earlier workspace; rules/ does. Keep it outside the package when the package is copied.
+- rules/ is part of the package: README.md lists it and check_package.py requires it. Copy it with the other files.

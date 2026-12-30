@@ -1,5 +1,7 @@
 # Orchestrator clean-slate rebuild: starter package
 
+> **Superseded.** This is the archived v1.0 baseline. Do not build from it: the current package is in the `docs/` folder of the source repository.
+
 This folder is a self-contained specification package for building the Orchestrator (a coordinator agent for VS Code and GitHub Copilot custom agents) from scratch. It contains no product code. Copy it into a new, empty repository to start the project.
 
 ## Contents
