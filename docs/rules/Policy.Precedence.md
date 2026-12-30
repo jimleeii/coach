@@ -9,7 +9,7 @@ Define a clear precedence order to resolve conflicts between policy files and us
 
 Highest to lowest:
 
-1. Security and legal constraints
+1. Security and legal constraints, including `Trust.Boundary.md`
 2. Workspace policy
 3. Rule-specific policy
 4. Skill-level policy

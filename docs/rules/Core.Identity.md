@@ -34,7 +34,7 @@ At session start and before any rules-enforcement or wiki-scaffold action, read 
 | `rules/Model.Policy.md` | Model discovery, scoring and escalation |
 | `rules/Runtime.Budget.md` | Retry, parallelism and runtime limits |
 | `rules/Quality.Policy.md` | Output contracts, scoring and acceptance gate |
-| `rules/Trust.Boundary.md` | Which helper scripts may run, and how |
+| `rules/Trust.Boundary.md` | Untrusted content, actions that need confirmation, and which helper scripts may run |
 | `rules/Placeholder.Validation.md` | Detection of unresolved placeholders in prompts |
 | `rules/Logging.Policy.md` | Logging levels, log commands and entry formats |
 | `rules/Workspace.Policy.md` | Workspace initialization and scaffold content |

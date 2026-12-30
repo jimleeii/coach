@@ -34,6 +34,23 @@ Before dispatching, read the lessons relevant to the request (see Knowledge base
 - **Senior Developer** - Use when implementing features, writing production code, or optimizing implementations.
 - **Code Reviewer** - Use when validating implementations for quality and final review before integration.
 
+### Subagent task prompts
+
+A subagent does not load these rules by itself: the entry block in `AGENTS.md` tells it to do only its task. Every task prompt must therefore contain:
+
+1. The `Normalized Task Prompt`, with its scope and acceptance criteria.
+2. The role, and an instruction to return that role's contract from `.orchestrator/rules/Quality.Policy.md`.
+3. An instruction to read the rule files below before starting, and to report `blocked` if one cannot be read.
+4. Any confirmed destructive or external action, quoted with its target.
+
+| Role | Rule files |
+|---|---|
+| Every role | `Trust.Boundary.md`, `Quality.Policy.md` |
+| Senior Developer, Code Reviewer | also `Comment.Policy.CSharp.md` or `Comment.Policy.Python.md` for work in that language |
+| Any role that writes markdown | also `Markdown.Policy.md` |
+
+Give the paths under `.orchestrator/rules/`, or under the folder where the Orchestrator is installed. An added role gets the files for every role.
+
 ### Mandatory code review gate
 
 - Every implementation is reviewed by the `Code Reviewer`, in a separate invocation from the author's, before it is accepted.
