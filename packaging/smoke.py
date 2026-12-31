@@ -132,7 +132,10 @@ def check_denied(executable: Executable, skill: str, script: str, why: str = "")
 def planted(path: Path, text: str) -> Iterator[None]:
     """A file in the unpack folder for the duration, with any folders it needed."""
     created = [folder for folder in path.parents if not folder.exists()]
-    path.parent.mkdir(parents=True, exist_ok=True)
+    # The POSIX bootstrap refuses to unpack into a folder that is not mode 0700, so create
+    # them as an attacker would.
+    for folder in reversed(created):
+        folder.mkdir(mode=0o700)
     path.write_text(text, encoding="utf-8")
     try:
         yield
