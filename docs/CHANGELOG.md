@@ -12,6 +12,9 @@ This file keeps the drafting history of the two documents in this folder. Neithe
 
 ## v2.0 draft (2026-12-29), not yet owner-confirmed
 
+- Review corrections (2026-12-31, owner request), PRD only: FR-CTR-05 now agrees with FR-CTR-04 on a 0-scored artifact; FR-INT-02 and FR-MDL-06 acceptance criteria are testable and match their requirements; FR-SKL-11 says where the tag list is defined; FR-SEC-12 traces to 02 F-01 (FR-SEC-12 to 14 added to its matrix row); FR-HST-01 is accepted in two stages (R1, R2); FR-DSP-05 reports the reset protection as advisory (RK-26).
+- SAD alignment (2026-12-31, owner request): budget reset protection listed as model guidance; acceptance status also reads the 0-artifact flag; MODEL_RESOLUTION and the checkpoint summary carry every FR-MDL-06 field; requirement count and assumption range corrected.
+
 - Owner request (2026-12-29): rules/ now carries each task to completion. Workflow.Policy adds the completion loop and `.wiki/orchestrator/Progress.md`; the 3-cycle limit applies to each progress item instead of the whole task. PRD FR-DSP-05 and A-18 and the SAD still state the per-task limit.
 
 - Corrections (2026-12-29, owner request): the workspace is no longer an automatic trusted root (rules/Trust.Boundary, FR-SEC-08, SAD section 8), and the PowerShell pattern checks the skill folder; rules/ no longer claims runtime enforcement; FR-DSP-05, C-5, A-18 and the SAD now apply the 3-cycle limit per progress item, which settles the note above; P0 release statements and the SAD component, STRIDE and ADR counts are fixed. No requirement added or removed.
