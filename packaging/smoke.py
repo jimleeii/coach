@@ -117,7 +117,10 @@ def helper_request(executable: Executable, skill: str, script: str, *args: str) 
 def check_denied(executable: Executable, skill: str, script: str, why: str = "") -> None:
     command = ["request", "--workspace", str(executable.cwd), "--skill", skill, "--script", script]
     completed = executable.run(*command)
-    context = f"{skill}/{script}: exit {completed.returncode}\n{completed.stdout}"
+    context = (
+        f"{skill}/{script}: exit {completed.returncode}\n"
+        f"{completed.stdout}\n{completed.stderr}"
+    )
     try:
         error = json.loads(completed.stdout)["errors"][0]
     except (ValueError, LookupError) as problem:
@@ -267,6 +270,8 @@ def check_environment(given: Mapping[str, str], seen: Mapping[str, str]) -> None
         }
 
     before, after = normalized(given), normalized(seen)
+    if sys.platform == "win32" and "PROCESSOR_ARCHITECTURE" not in before:
+        after.pop("PROCESSOR_ARCHITECTURE", None)  # Windows on ARM64 adds it itself
     if sys.platform == "darwin":  # system integrity protection may drop these itself
         before.pop("DYLD_LIBRARY_PATH", None)
         after.pop("DYLD_LIBRARY_PATH", None)
