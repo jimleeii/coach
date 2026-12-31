@@ -8,7 +8,7 @@ version: "2.0"
 
 # Orchestrator clean-slate rebuild: starter package
 
-This folder is a self-contained specification package for building the Orchestrator (a coordinator agent for AI coding clients: Claude Code, Codex, Antigravity, GitHub Copilot) from scratch. It contains no product code. Copy it into a new, empty repository to start the project.
+This folder is a self-contained specification package for building the Orchestrator (a coordinator agent for AI coding clients: Claude Code, Codex, Antigravity, GitHub Copilot) from scratch. The product is written in Python and delivered as a native command-line executable. This folder contains no product code. Copy it into a new, empty repository to start the project.
 
 ## Contents
 
@@ -38,7 +38,7 @@ The seven analysis files cited as "01" to "07" are not part of the package and a
 1. Create an empty repository and copy this folder into it, for example as `docs/new-project/`. Keep the files together: they refer to each other by file name and "in this folder".
 2. Run `python check_package.py` from the copied folder. It must print `Package OK.`
 3. Prerequisites:
-   - Python 3.12 or later, the minimum version (SAD-SDD section 0, step 2; PRD-SRS D-2). CI tests on 3.12.
+   - Python 3.12 or later, to build and test (users of the built executable need none); the minimum version (SAD-SDD section 0, step 2; PRD-SRS D-2). CI tests on 3.12.
    - git.
    - Hosted CI with Windows and Linux runners (PRD-SRS D-7).
    - At least one supported client (PRD-SRS D-1, FR-HST-01).
@@ -49,9 +49,9 @@ The seven analysis files cited as "01" to "07" are not part of the package and a
 
 > You are starting release R0 of a new project specified in docs/new-project/.
 > Read README.md, then SAD-SDD.md section 0, then PRD-SRS.md sections 1, 4, 5 and 8.
-> The scope is exactly the R0 row of PRD-SRS section 8. Do not implement requirements of later releases.
+> The scope is exactly the R0 row of PRD-SRS section 8. Do not implement requirements of later releases. The R0 build must produce a native executable that passes CG-16.
 > The minimum Python version is 3.12 (SAD-SDD section 0, step 2): target it and test on it in CI.
-> Use the component names of SAD-SDD section 5.3 and the gates CG-01, CG-02, CG-03, CG-04, CG-08 and CG-12 of SAD-SDD section 9.5.
+> Use the component names of SAD-SDD section 5.3 and the gates CG-01, CG-02, CG-03, CG-04, CG-08, CG-12 and CG-16 of SAD-SDD section 9.5.
 > Treat each requirement's acceptance criterion in PRD-SRS sections 5 and 6 as the test oracle (SAD-SDD section 9.6). Write a failing test first.
 > Report, per R0 requirement, the test that proves it and its result.
 

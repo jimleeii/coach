@@ -1,6 +1,6 @@
 ---
 title: "Knowledge search design"
-description: "Proposed design of the knowledge search script."
+description: "Proposed design of the knowledge search operation."
 owner: "jimleeii"
 status: "draft"
 version: "2.0"
@@ -8,7 +8,7 @@ version: "2.0"
 
 # Knowledge Search: Design
 
-Status: proposed, 2026-12-29. Nothing here is built. It designs the optional search script allowed by FR-PER-19.
+Status: proposed, 2026-12-29. Nothing here is built. It designs the optional search operation allowed by FR-PER-19.
 
 ## 1. Goal and scope
 
@@ -22,7 +22,7 @@ Out of scope: link weights and link following (step 3), log or transcript search
 
 | Decision | Reason |
 |---|---|
-| One Python script, standard library only | No package to install or declare |
+| A built-in operation of the product's command line, written in Python with the standard library only | Ships inside the native executable; nothing to install |
 | Keyword search with SQLite FTS5 | Built into Python's SQLite |
 | Vectors stored in SQLite, compared in Python | The index holds at most 100 lessons, so comparing every one is fast. `sqlite-vec` would add a dependency and solve no problem at this size |
 | Embeddings from a local Ollama server | Lesson text stays on the machine |
@@ -30,8 +30,8 @@ Out of scope: link weights and link following (step 3), log or transcript search
 
 ## 3. Location and execution
 
-- Source: `docs/scripts/knowledge_search.py`. Installed: `.orchestrator/scripts/knowledge_search.py`, with `.orchestrator/` as the package root.
-- It runs only through the gate in `rules/Trust.Boundary.md`, with the 30 s timeout.
+- Source: a module of the runtime. Users run it as an operation of the installed native executable.
+- It is product code, not a helper script, so it does not pass through the script gate. The operation enforces the 30 s limit itself.
 - Index file: `.wiki/orchestrator/knowledge/search.db`. It is derived, ignored by version control and safe to delete.
 
 ## 4. Commands
@@ -112,11 +112,11 @@ Also test: Ollama stopped, model missing, index deleted, malformed lesson, link 
 | Document | Change |
 |---|---|
 | `PRD-SRS.md` NFR-PRF-01 | It forbids any network call on the dispatch path. Allow a loopback call to the local embedding server |
-| `PRD-SRS.md` FR-PER-19 | Lessons may be found by the search script instead of by reading the index |
+| `PRD-SRS.md` FR-PER-19 | Lessons may be found by the search operation instead of by reading the index |
 | `PRD-SRS.md` NFR-MNT-08 | Declare Ollama and the embedding model as optional runtime dependencies |
-| `SAD-SDD.md` C-38 | Describe the script, its commands and the index |
+| `SAD-SDD.md` C-38 | Describe the operation, its commands and the index |
 | `rules/Workflow.Policy.md` | Replace "No such script exists yet" with when to run each command |
-| `INSTALL.md` | Copy `scripts/` to `.orchestrator/scripts/` and name the model to pull |
+| `INSTALL.md` | Name the model to pull |
 
 ## Sources
 
