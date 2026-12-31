@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "result.schema.json",
+  "title": "Orchestrator result document",
+  "description": "The one JSON document every command writes to standard output.",
+  "x-exitStatus": {
+    "success": 0,
+    "requestFailure": 1,
+    "invalidInvocation": 2,
+    "rejectedRecord": 3,
+    "rejectedTicket": 4
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operation", "status", "outputs", "errors", "metadata"],
+  "properties": {
+    "operation": { "type": "string", "enum": ["init", "request"] },
+    "status": { "type": "string", "enum": ["success", "failure", "invalid"] },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["skill", "script", "exitCode", "standardOutput"],
+        "properties": {
+          "skill": { "type": "string" },
+          "script": { "type": "string" },
+          "exitCode": { "type": "integer" },
+          "standardOutput": { "type": "string" }
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_invocation",
+              "initialization_failed",
+              "script_denied",
+              "script_timeout",
+              "script_failed",
+              "internal_error"
+            ]
+          },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["productVersion"],
+      "properties": { "productVersion": { "type": "string" } }
+    }
+  }
+}

@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-latest
+          - windows-11-arm
+          - ubuntu-22.04
+          - ubuntu-22.04-arm
+          - macos-15-intel
+          - macos-14
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lint and test tools
+        run: python -m pip install pytest ruff
+
+      - name: Lint for error-class problems (CG-01)
+        run: ruff check --select E9,F63,F7,F82 .
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Test
+        run: python -m pytest
+
+      - name: Check the working tree is unchanged (CG-03)
+        shell: bash
+        run: |
+          status="$(git status --porcelain)"
+          if [ -n "$status" ]; then
+            echo "$status"
+            echo "The test run changed the working tree."
+            exit 1
+          fi
+
+      - name: Install patchelf, which Nuitka needs on Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install --yes patchelf
+
+      - name: Install Nuitka
+        run: python -m pip install "nuitka[onefile]"
+
+      - name: Build the package
+        run: python packaging/build.py --output-dir dist
+
+      - name: Smoke-test the build (CG-16)
+        run: python packaging/smoke.py --dist dist
+
+      - name: Check the build left the working tree unchanged (FR-PKG-01)
+        shell: bash
+        run: |
+          status="$(git status --porcelain)"
+          if [ -n "$status" ]; then
+            echo "$status"
+            echo "The build changed the working tree."
+            exit 1
+          fi
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.os }}
+          path: dist/

@@ -1,0 +1,53 @@
+# The one package definition (C-26): what goes into the native executable.
+# Paths are relative to the repository root and use "/".
+
+[program]
+name = "orchestrator"
+# The package compiled as the program's entry point.
+main_package = "src/orchestrator"
+# Unpack folder. {CACHE_DIR} is the user's local cache folder; keyed by version, so only the
+# first run of a version unpacks (ADR-14). It is deliberately not the data folder.
+unpack_folder = "{CACHE_DIR}/orchestrator-runtime/{VERSION}"
+
+# Data shipped as raw files. "target" is relative to the unpack folder.
+[[include]]
+source = "skills"
+target = "skills"
+
+[[include]]
+source = "src/orchestrator/entry/result.schema.json"
+target = "orchestrator/entry/result.schema.json"
+
+[exclude]
+# Matched against each path component below an included source (FR-PKG-03).
+components = ["__pycache__", "*.pyc", "*.pyo", ".pytest_cache", ".ruff_cache", "tests", ".DS_Store"]
+
+[required]
+# Files that must exist in the sources and in the unpack folder.
+files = [
+    "orchestrator/entry/result.schema.json",
+    "skills/self-check/self_check.py",
+    "skills/self-check/self_check.json",
+]
+# Modules that must be compiled into the program, the logging components among them.
+modules = [
+    "orchestrator.entry.gateway",
+    "orchestrator.entry.worker",
+    "orchestrator.foundation.diagnostics",
+    "orchestrator.foundation.import_guard",
+    "orchestrator.foundation.package_manifest",
+    "orchestrator.foundation.launcher",
+    "orchestrator.services.trust_gate",
+]
+
+# The whole standard library ships for helper scripts, except what cannot work here.
+[stdlib_exclude]
+test = "CPython's own test suite"
+tkinter = "needs the Tcl/Tk runtime, which a command-line product does not ship"
+_tkinter = "extension behind tkinter"
+idlelib = "Tk editor"
+turtle = "Tk graphics"
+turtledemo = "Tk graphics demos"
+ensurepip = "installs pip into an interpreter; there is none to install into"
+venv = "creates environments from an installed interpreter; there is none"
+lib2to3 = "deprecated, removed in Python 3.13, and reads grammar files that are not shipped"
