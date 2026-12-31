@@ -40,9 +40,9 @@ The seven analysis files cited as "01" to "07" are not part of the package and a
 3. Prerequisites:
    - Python 3.12 or later, to build and test (users of the built executable need none); the minimum version (SAD-SDD section 0, step 2; PRD-SRS D-2). CI tests on 3.12.
    - git.
-   - Hosted CI with Windows and Linux runners (PRD-SRS D-7).
+   - Hosted CI with Windows, Linux and macOS runners (PRD-SRS D-7).
    - At least one supported client (PRD-SRS D-1, FR-HST-01).
-4. Follow SAD-SDD section 0, steps 1 to 6. Build R0 first. No open owner question gates a release (PRD-SRS section 8). The v2.0 questions OQ-7, OQ-9, OQ-10 and OQ-11 are still unanswered; the design assumes their defaults (PRD-SRS section 9.1).
+4. Follow SAD-SDD section 0, steps 1 to 6. Build R0 first. No open owner question gates a release (PRD-SRS section 8). The v2.0 questions are answered (PRD-SRS section 9.1). PRD-SRS.md and SAD-SDD.md were approved on 2026-12-31; the other files are still draft.
 5. Each release passes every applicable CI gate (SAD-SDD section 9.5) and the manual release checklist (SAD-SDD section 9.7).
 
 ## Kickoff prompt for an AI coding agent

@@ -10,7 +10,11 @@ version: "2.0"
 
 This file keeps the drafting history of the two documents in this folder. Neither document needs it to be read or built from; it is kept for audit. Both documents were reset to baseline v1.0 on 2026-12-24.
 
-## v2.0 draft (2026-12-29), not yet owner-confirmed
+## v2.0 (approved 2026-12-31)
+
+- Owner decision (2026-12-31): Nuitka is the builder; a code-signing certificate is optional; the product is also built for macOS and for ARM64, taken as Windows, Linux and macOS on x64 and ARM64. Changed FR-PKG-08, NFR-MNT-04, NFR-POR-04, D-7, RK-3 and the SAD. The owner approved PRD-SRS and SAD-SDD.
+
+- Owner decision (2026-12-31): confirmed all open-question defaults (OQ-7, OQ-9 to OQ-11, DQ-5) and assumptions A-25 to A-41; ADR-25, ADR-26 and ADR-28 are Accepted. Confirming A-40 gives curated logs a 12-month default retention, replacing the no-window part of A-Q8. rules/Logging.Policy is unchanged. The documents are not yet approved.
 
 - Owner request (2026-12-31): added NFR-PRF-04 (500 ms warm start) and NFR-OBS-05 (first-pass acceptance rate against a baseline), 146 requirements; FR-MDL-05 now requires an empty tier table to be reported; answered OQ-13, so only all-succeeded reports success (FR-DSP-10, ADR-15).
 

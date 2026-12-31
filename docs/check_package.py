@@ -49,7 +49,7 @@ check(len(defined) == 146, f"PRD defines 146 requirements (found {len(defined)})
 missing = sorted(r for r in defined if r not in sad)
 check(not missing, "every PRD requirement is traced in SAD-SDD" + (f" (missing: {missing})" if missing else ""))
 for name in ("PRD-SRS.md", "SAD-SDD.md"):
-    check("Draft v2.0" in text.get(name, ""), f"{name} is Draft v2.0")
+    check("Approved v2.0" in text.get(name, ""), f"{name} is Approved v2.0")
 
 # Links resolve from the file that holds them; code blocks and code spans are examples, not links.
 CODE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1|`[^`\n]*`", re.M | re.S)
