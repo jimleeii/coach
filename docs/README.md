@@ -14,7 +14,7 @@ This folder is a self-contained specification package for building the Orchestra
 
 | File | What it is |
 |---|---|
-| PRD-SRS.md | Requirements: 144 requirements (112 functional, 32 non-functional), client capability register (Appendix B), release phasing R0 to R5 (section 8), open questions and their answers (section 9.1), analysis register (Appendix A) |
+| PRD-SRS.md | Requirements: 146 requirements (112 functional, 34 non-functional), client capability register (Appendix B), release phasing R0 to R5 (section 8), open questions and their answers (section 9.1), analysis register (Appendix A) |
 | SAD-SDD.md | Architecture and design: section 0 "Getting started", components (section 5.3), CI gates (section 9.5), test strategy (section 9.6), release checklist (section 9.7), decisions (section 10), traceability (section 13) |
 | rules/ | The current policy of the existing setup; the new policy skills are seeded from it (PRD-SRS Appendix C) |
 | INSTALL.md | How to make each client load the current policy in rules/ |
@@ -42,7 +42,7 @@ The seven analysis files cited as "01" to "07" are not part of the package and a
    - git.
    - Hosted CI with Windows and Linux runners (PRD-SRS D-7).
    - At least one supported client (PRD-SRS D-1, FR-HST-01).
-4. Follow SAD-SDD section 0, steps 1 to 6. Build R0 first. No open owner question gates a release (PRD-SRS section 8). The v2.0 questions OQ-7, OQ-9, OQ-10, OQ-11 and OQ-13 are still unanswered; the design assumes their defaults (PRD-SRS section 9.1).
+4. Follow SAD-SDD section 0, steps 1 to 6. Build R0 first. No open owner question gates a release (PRD-SRS section 8). The v2.0 questions OQ-7, OQ-9, OQ-10 and OQ-11 are still unanswered; the design assumes their defaults (PRD-SRS section 9.1).
 5. Each release passes every applicable CI gate (SAD-SDD section 9.5) and the manual release checklist (SAD-SDD section 9.7).
 
 ## Kickoff prompt for an AI coding agent
@@ -57,5 +57,5 @@ The seven analysis files cited as "01" to "07" are not part of the package and a
 
 ## Copy-complete checklist
 
-- [ ] `python check_package.py` prints `Package OK.` (it checks that the files, including those in rules/, are present, and checks key headings, the 144 requirements, front matter, their traceability into SAD-SDD, the version label and relative links).
+- [ ] `python check_package.py` prints `Package OK.` (it checks that the files, including those in rules/, are present, and checks key headings, the 146 requirements, front matter, their traceability into SAD-SDD, the version label and relative links).
 - [ ] Python 3.12 or later is installed, and CI is configured to test on 3.12.

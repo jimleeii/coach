@@ -12,6 +12,8 @@ This file keeps the drafting history of the two documents in this folder. Neithe
 
 ## v2.0 draft (2026-12-29), not yet owner-confirmed
 
+- Owner request (2026-12-31): added NFR-PRF-04 (500 ms warm start) and NFR-OBS-05 (first-pass acceptance rate against a baseline), 146 requirements; FR-MDL-05 now requires an empty tier table to be reported; answered OQ-13, so only all-succeeded reports success (FR-DSP-10, ADR-15).
+
 - Owner request (2026-12-31): added FR-DSP-16, FR-DSP-17, FR-SEC-15, FR-SEC-16 and A-41 from the rules on task prompts, the completion loop, untrusted content and confirmation (144 requirements, not yet owner-confirmed), with RG-11 to RG-14 and the SAD design. Removed the permissive trust mode from rules/Trust.Boundary; FR-SEC-07 now names the two levels.
 
 - Final review (2026-12-31, owner request). PRD: release order constraints now keep non-bundled roles out until approval exists (R4) and stage the FR-SEC-06 criterion; the FR-CTR-03 criterion ignores a submitted total; the citations of the withdrawn A-7 are removed; FR-SEC-05 names one exception, not two; numbering and table rendering fixed. SAD: the score flow no longer accepts a caller's total; allowed roots agree with FR-SEC-08; component rows agree with section 13.1; added T-T-12 (43 STRIDE rows) and DR-14; added C-33 to C-37 to the layer diagram and the missing Blocked transition; release check covers every supported client. rules/: the routing pseudocode sends a complex feature to the architect. No requirement added or removed.
