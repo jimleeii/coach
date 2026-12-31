@@ -74,7 +74,7 @@ The allowlist decides. A trusted root may sit under a home directory (a reposito
 When `run_script(path)` is invoked:
 
 1. **Read the trust mode** once: trim and lower-case it. Any unknown, empty, or misspelled value means the strictest mode, `strict-no-symlinks`.
-2. **Take the trusted roots** from explicit configuration (`ORCHESTRATOR_REPO_ROOT`) and the package root. The workspace is not a trusted root unless the configuration names it, because a cloned repository controls what is in it. Never derive a root from the script's own path or its enclosing repository.
+2. **Take the trusted roots** from the `roots` list in the per-user `trust.toml` (see Configuration) and the package root. Never take a root from an environment variable. The workspace is not a trusted root unless the configuration names it, because a cloned repository controls what is in it. Never derive a root from the script's own path or its enclosing repository.
 3. **Normalize** the path: resolve `.`, `..`, and links to an absolute canonical form.
 4. **Check the allowlist**: permit only if the resolved path is inside `skills/`, `scripts/`, or `test-scripts/` of a trusted root.
 5. **Links**: in `strict-no-symlinks`, reject any path that passes through a link. The PowerShell pattern rejects links in every mode, because Windows PowerShell cannot resolve link targets reliably.
@@ -86,29 +86,68 @@ For `run_skill_script()`, also require that the skill name is a single path comp
 ### Python implementation pattern
 
 ```python
+import ctypes
 import os
+import sys
+import tomllib
 from pathlib import Path
 
 ALLOWED = ("skills", "scripts", "test-scripts")
 MODES = ("strict", "strict-no-symlinks")
 
 
-def trust_mode() -> str:
-    mode = os.environ.get("ORCHESTRATOR_TRUST_MODE", "strict").strip().lower()
-    return mode if mode in MODES else "strict-no-symlinks"
+def data_dir() -> Path:
+    """Per-user data area, found through the operating system, not HOME or LOCALAPPDATA."""
+    if sys.platform == "win32":
+        buf = ctypes.create_unicode_buffer(260)
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 0x001C, None, 0, buf) != 0:
+            raise OSError("cannot find the local application data folder")
+        return Path(buf.value) / "Orchestrator"
+    import pwd
+    home = Path(pwd.getpwuid(os.getuid()).pw_dir)
+    if sys.platform == "darwin":
+        return home / "Library" / "Application Support" / "Orchestrator"
+    return home / ".local" / "share" / "orchestrator"
+
+
+def load_trust() -> tuple[str, list[Path]]:
+    """Return (mode, extra roots). Raise if the file cannot be trusted."""
+    path = data_dir() / "trust.toml"
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('mode = "strict"\nroots = []\n', encoding="utf-8")
+    config = tomllib.loads(path.read_text(encoding="utf-8"))
+    roots = config.get("roots", [])
+    if set(config) - {"mode", "roots"} or not isinstance(roots, list) \
+            or not all(isinstance(r, str) and Path(r).is_absolute() for r in roots):
+        raise ValueError(f"Invalid trust configuration: {path}")
+    mode = str(config.get("mode", "")).strip().lower()
+    if mode not in MODES:
+        mode = "strict-no-symlinks"
+    # The environment may only tighten the mode
+    override = os.environ.get("ORCHESTRATOR_TRUST_MODE")
+    if override is not None and override.strip().lower() != "strict":
+        mode = "strict-no-symlinks"
+    return mode, [Path(r) for r in roots]
 
 
 def validate_script_path(
-    script_path: str, roots: list[Path], skill_name: str | None = None
+    script_path: str, package_root: Path, skill_name: str | None = None
 ) -> tuple[bool, str]:
-    """roots: configured and package roots. Never derived from script_path."""
+    """package_root: the installed package. Never derived from script_path."""
+    try:
+        mode, configured = load_trust()
+    except (OSError, ValueError) as e:  # TOMLDecodeError is a ValueError
+        return False, f"Trust configuration unusable: {e}"
+    roots = [package_root, *(r for r in configured if r.is_dir())]
+
     try:
         given = Path(script_path).absolute()
         resolved = given.resolve(strict=True)
     except (OSError, ValueError) as e:
         return False, f"Invalid path: {e}"
 
-    if trust_mode() == "strict-no-symlinks" and os.path.normcase(str(given)) != os.path.normcase(str(resolved)):
+    if mode == "strict-no-symlinks" and os.path.normcase(str(given)) != os.path.normcase(str(resolved)):
         return False, f"Path uses a link or is not canonical: {given}"
 
     folders = ALLOWED
@@ -131,8 +170,9 @@ def validate_script_path(
 function Test-ScriptPath {
     param (
         [string]$ScriptPath,
-        [string[]]$Roots,  # configured and package roots; never derived from $ScriptPath
-        [string]$SkillName  # pass it for run_skill_script()
+        [string[]]$Roots,  # package root and trust.toml roots; never derived from $ScriptPath
+        [string]$SkillName,  # pass it for run_skill_script()
+        [string]$Mode = "strict"  # mode from trust.toml
     )
 
     $Folders = "skills", "scripts", "test-scripts"
@@ -143,9 +183,10 @@ function Test-ScriptPath {
         $Folders = @(Join-Path "skills" $SkillName)
     }
 
-    $Mode = "$env:ORCHESTRATOR_TRUST_MODE".Trim().ToLowerInvariant()
-    if (-not $env:ORCHESTRATOR_TRUST_MODE) { $Mode = "strict" }
+    $Mode = $Mode.Trim().ToLowerInvariant()
     if ($Mode -notin "strict", "strict-no-symlinks") { $Mode = "strict-no-symlinks" }
+    # The environment may only tighten the mode
+    if ($env:ORCHESTRATOR_TRUST_MODE -and $env:ORCHESTRATOR_TRUST_MODE.Trim() -ne "strict") { $Mode = "strict-no-symlinks" }
 
     $Item = Get-Item -LiteralPath $ScriptPath -ErrorAction SilentlyContinue
     if (-not $Item) { return @{ Valid = $false; Reason = "Invalid path" } }
@@ -176,12 +217,21 @@ function Test-ScriptPath {
 
 ## Configuration
 
+### Trust file
+
+`trust.toml` in the per-user data area: `%LOCALAPPDATA%\Orchestrator` on Windows, `~/.local/share/orchestrator` on Linux, `~/Library/Application Support/Orchestrator` on macOS.
+
+```toml
+mode = "strict"          # or "strict-no-symlinks"
+roots = []               # absolute paths, in addition to the package root
+```
+
+If the file is absent, create it with this content. If it cannot be read, is not valid TOML, has an unknown key, or has a root that is not an absolute path, run no script and name the file. Ignore a root that does not exist. A missing, empty or unknown `mode` means `strict-no-symlinks`.
+
 ### Environment variables
 
-- `ORCHESTRATOR_REPO_ROOT`: Explicit trusted root, in addition to the package root
-- `ORCHESTRATOR_TRUST_MODE`: Optional explicit mode control, case-insensitive:
-  - `"strict"` (default when unset): Enforce allowlist rigorously
-  - `"strict-no-symlinks"`: Strict + reject links; also used for any unrecognised value
+- `ORCHESTRATOR_TRUST_MODE`: may only tighten the mode; any value other than `strict` means `strict-no-symlinks`
+- `ORCHESTRATOR_REPO_ROOT`: no longer read. Move the path into `roots`
 
 No mode runs a script that fails validation.
 
@@ -192,7 +242,7 @@ Where the script tool can be changed or wrapped, add validation before execution
 ```python
 def run_script(path: str, args: Optional[List[str]] = None, timeout: int = 30) -> str:
     """Run a script file with trust-boundary validation."""
-    is_valid, reason = validate_script_path(path, trusted_roots())
+    is_valid, reason = validate_script_path(path, PACKAGE_ROOT)
     if not is_valid:
         return f"Script execution blocked: {reason}"
 
@@ -225,7 +275,7 @@ Tests MUST validate:
 
 ## Backwards compatibility
 
-- Calls within `skills/`, `scripts/`, and `test-scripts/` of the package root require **no changes**. To run scripts from those folders of a workspace, set `ORCHESTRATOR_REPO_ROOT` to it.
+- Calls within `skills/`, `scripts/`, and `test-scripts/` of the package root require **no changes**. To run scripts from those folders of a workspace, add it to `roots` in `trust.toml`.
 - Legacy calls from outside those directories are blocked.
 
 ## Related policies
