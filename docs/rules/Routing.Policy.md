@@ -49,7 +49,7 @@ function classify_request(request):
     return 'direct'
 
   # Detect architecture-level or cross-service design needs
-  if mentions_system_design(request) or requires_new_components(request):
+  if mentions_system_design(request) or requires_new_components(request) or is_complex_feature(request):
     return 'multi-agent'  # Architect + Dev, then the review gate
 
   # Detect single-subsystem implementation tasks

@@ -90,7 +90,7 @@ import os
 from pathlib import Path
 
 ALLOWED = ("skills", "scripts", "test-scripts")
-MODES = ("strict", "strict-no-symlinks", "permissive")
+MODES = ("strict", "strict-no-symlinks")
 
 
 def trust_mode() -> str:
@@ -145,7 +145,7 @@ function Test-ScriptPath {
 
     $Mode = "$env:ORCHESTRATOR_TRUST_MODE".Trim().ToLowerInvariant()
     if (-not $env:ORCHESTRATOR_TRUST_MODE) { $Mode = "strict" }
-    if ($Mode -notin "strict", "strict-no-symlinks", "permissive") { $Mode = "strict-no-symlinks" }
+    if ($Mode -notin "strict", "strict-no-symlinks") { $Mode = "strict-no-symlinks" }
 
     $Item = Get-Item -LiteralPath $ScriptPath -ErrorAction SilentlyContinue
     if (-not $Item) { return @{ Valid = $false; Reason = "Invalid path" } }
@@ -182,7 +182,8 @@ function Test-ScriptPath {
 - `ORCHESTRATOR_TRUST_MODE`: Optional explicit mode control, case-insensitive:
   - `"strict"` (default when unset): Enforce allowlist rigorously
   - `"strict-no-symlinks"`: Strict + reject links; also used for any unrecognised value
-  - `"permissive"`: Log warnings but allow execution (explicit opt-in only; not for production)
+
+No mode runs a script that fails validation.
 
 ### Activation
 
@@ -193,21 +194,14 @@ def run_script(path: str, args: Optional[List[str]] = None, timeout: int = 30) -
     """Run a script file with trust-boundary validation."""
     is_valid, reason = validate_script_path(path, trusted_roots())
     if not is_valid:
-        if trust_mode() != "permissive":
-            return f"Script execution blocked: {reason}"
-        print(f"WARNING: {reason}", file=sys.stderr)
+        return f"Script execution blocked: {reason}"
 
     # ... rest of script execution ...
 ```
 
-## Exceptions and explicit trusted mode
+## Scripts outside the allowlist
 
-For CI/CD pipelines or special workflows that need to run scripts outside the standard allowlist:
-
-1. Set `ORCHESTRATOR_TRUST_MODE=permissive` in the CI environment
-2. Document the exception with rationale in the CI configuration
-3. Log all permissive-mode executions to an audit trail (optional but recommended)
-4. Review permissive-mode logs periodically for anomalies
+There is no mode or exception that runs them, in CI or elsewhere. Move the script into an allowlisted folder, or add its root to the configuration; it must still sit in `skills/`, `scripts/` or `test-scripts/` of that root.
 
 ## Testing
 
@@ -223,15 +217,16 @@ Tests MUST validate:
 8. ✓ An unknown or empty trust mode blocks a script outside the allowlist
 9. ✓ A script in an unrelated repository is rejected
 10. ✓ A script in the workspace's `scripts/` folder is rejected unless the workspace is a configured root
+11. ✓ The mode value `permissive` is treated as unrecognised and runs no blocked script
 
 ## Rollout
 
-`strict` is the default from the first release. There is no permissive-by-default phase. Review blocked calls and fix false positives by moving the script or configuring a root.
+`strict` is the default from the first release. Review blocked calls and fix false positives by moving the script or configuring a root.
 
 ## Backwards compatibility
 
 - Calls within `skills/`, `scripts/`, and `test-scripts/` of the package root require **no changes**. To run scripts from those folders of a workspace, set `ORCHESTRATOR_REPO_ROOT` to it.
-- Legacy calls from outside those directories will see warnings in `permissive` mode or failures in `strict` mode.
+- Legacy calls from outside those directories are blocked.
 
 ## Related policies
 
