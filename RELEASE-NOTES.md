@@ -1,0 +1,38 @@
+# Release notes
+
+## 0.1.0 (R0: secure foundation and hermetic harness)
+
+Release commit: `db296eeac7e021cc2418f81d78128bd08b67ecd4` (merge of pull request #1).
+
+R0 provides the `init` and `request` commands, the trust gate for helper scripts, per-user diagnostics and a native executable for Windows, Linux and macOS on x64 and ARM64. It ships no client agent or instruction files.
+
+### Release checklist (SAD section 9.7)
+
+| Item | Result | Record |
+|---|---|---|
+| R-CHK-1 Agent loads | Not applicable | R0 declares no supported client; client support starts in R1 |
+| R-CHK-3 Documentation review | Done | The package ships no documentation. The Development section of `README.md` was reviewed. `docs/` is the requirements and design, and describes later releases too |
+| R-CHK-4 Gated answers | Done | No decision is pending. CG-17 and CG-18 stay off (Q1 and Q10 answered no) |
+| R-CHK-5 CI green | Done | [CI run 53056567831](https://github.com/jimleeii/coach/actions/runs/53056567831) on the release commit passed on all six targets. It runs the gates R0 delivers: CG-01, CG-02, CG-03, CG-04, CG-08, CG-12 and CG-16 |
+| R-CHK-6 Release artifacts | Start-up time done; checksums and signing not due | Median below. Published checksums and certificate signing start in R2 (FR-PKG-08). The executables are not signed with a certificate |
+
+### Start-up time (NFR-PRF-04, limit 500 ms)
+
+Measured on 2026-12-31 with the Windows x64 executable that CI built from the release commit (SHA-256 `f06cd174dec831b4b124e9234f780f9c4f35d9c376c833def76fcfc6258a5971`).
+
+Machine: Windows 11 (10.0.26300), Intel Core Ultra 7 265U, Microsoft Defender with real-time protection on.
+
+| Measure | Time |
+|---|---|
+| First run of the version (unpacks) | 2223 ms |
+| Median of 20 consecutive `request` runs, set 1 | 195 ms |
+| Set 2 | 203 ms |
+| Set 3 | 171 ms |
+| Slowest of the 60 runs | 252 ms |
+
+For comparison, the CI machines (antivirus state not controlled) on the same run reported medians from 58 to 154 ms.
+
+### Known limitations
+
+- The executable checks the files it unpacks, but nothing protects the native binaries themselves against being changed or redirected by someone who can write to the user's profile or set the caller's environment.
+- On Linux and macOS, when a helper script is run by calling the worker directly and it hangs, processes it started can be left running.
