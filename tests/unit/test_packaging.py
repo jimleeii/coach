@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.append(str(ROOT / "packaging"))
+# First, so that an installed package named "build" cannot hide packaging/build.py.
+sys.path.insert(0, str(ROOT / "packaging"))
 
 import build  # noqa: E402
 import definition  # noqa: E402

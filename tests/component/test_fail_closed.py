@@ -134,6 +134,8 @@ def hidden(name: str) -> str:
         "merger" * 20_000,
         "merger/" * 5_000,
     ],
+    # Named here: pytest would put the whole text in the name, too long for Windows.
+    ids=["prose", "slug", "key", "missing", "trailing-dots", "nul", "long-name", "long-path"],
 )
 def test_denial_record_shows_only_the_length_of_a_name_that_does_not_exist(gate, text):
     """A prompt passed as a name must not reach the log (FR-SEC-05, FR-SEC-06)."""
