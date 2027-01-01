@@ -19,6 +19,8 @@ PROCESS_MODULES = frozenset({"subprocess", "multiprocessing", "pty", "_winapi", 
 OS_MODULES = frozenset({"os", "posix", "nt"})
 LAUNCHER_MODULE = "orchestrator.foundation.launcher"
 LAUNCH_RUN = f"{LAUNCHER_MODULE}.run"
+PROCESS_POOL = "concurrent.futures.ProcessPoolExecutor"
+LOOP_METHODS = frozenset({"subprocess_exec", "subprocess_shell"})
 TRUST_GATE = "src/orchestrator/services/trust_gate.py"
 POWERSHELL_PATTERNS = (re.compile(r"-executionpolicy", re.IGNORECASE), re.compile(r"\bBypass\b"))
 
@@ -32,11 +34,7 @@ def _is_forbidden_os_name(name: str) -> bool:
 def _is_forbidden_module(name: str) -> bool:
     """Modules that start processes; only the launcher may import them."""
     top = name.split(".")[0]
-    return (
-        top in PROCESS_MODULES
-        or name == "asyncio.subprocess"
-        or name == "concurrent.futures.ProcessPoolExecutor"
-    )
+    return top in PROCESS_MODULES or name == "asyncio.subprocess" or name == PROCESS_POOL
 
 
 def _module_of(node: ast.ImportFrom, relpath: str) -> str:
@@ -83,22 +81,22 @@ def _is_bounded(call: ast.Call) -> bool:
     )
 
 
-def _is_getattr(node: ast.AST) -> bool:
+def _is_call_to(node: ast.AST, *builtins: str) -> bool:
     return (
         isinstance(node, ast.Call)
         and isinstance(node.func, ast.Name)
-        and node.func.id == "getattr"
+        and node.func.id in builtins
         and len(node.args) >= 2
     )
 
 
 def _attribute_owners(tree: ast.AST) -> set[int]:
-    """Nodes that are only read through: ``x`` in ``x.name`` and ``getattr(x, ...)``."""
+    """Nodes only read through: ``x`` in ``x.name``, ``getattr(x, ...)``, ``hasattr(x, ...)``."""
     owners: set[int] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Attribute):
             owners.add(id(node.value))
-        elif _is_getattr(node):
+        elif _is_call_to(node, "getattr", "hasattr"):
             owners.add(id(node.args[0]))
     return owners
 
@@ -132,10 +130,28 @@ def scan_source(source: str, relpath: str) -> list[str]:
             if dotted in OS_MODULES | {LAUNCHER_MODULE} and id(node) not in owners:
                 if isinstance(node.ctx, ast.Load):
                     report(node, f"{dotted} used as a value")
-        if isinstance(node, ast.Name) and node.id == "__import__":
+        if (isinstance(node, ast.Name) and node.id == "__import__") or (
+            isinstance(node, ast.Attribute) and node.attr == "__import__"
+        ):
             report(node, "__import__ is forbidden")
 
-        if _is_getattr(node):
+        if isinstance(node, ast.Attribute) and not is_launcher:
+            owner = _dotted_name(node.value, aliases)
+            if owner and node.attr in OS_MODULES | {"subprocess"}:
+                report(node, f"{node.attr} reached through another module ({owner})")
+            if node.attr in LOOP_METHODS:
+                report(node, f"{node.attr} outside the launcher module")
+            if _dotted_name(node, aliases) == PROCESS_POOL:
+                report(node, f"{PROCESS_POOL} outside the launcher module")
+
+        if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant):
+            wanted = str(node.slice.value)
+            if _dotted_name(node.value, aliases) == "sys.modules" and (
+                wanted in OS_MODULES | {LAUNCHER_MODULE} or _is_forbidden_module(wanted)
+            ):
+                report(node, f"sys.modules[{wanted!r}] is forbidden")
+
+        if _is_call_to(node, "getattr") and len(node.args) >= 2:
             target = _dotted_name(node.args[0], aliases)
             if target in OS_MODULES | {LAUNCHER_MODULE}:
                 wanted = node.args[1]
@@ -349,6 +365,44 @@ def _scanned_files() -> Iterator[Path]:
         ("import os\ngetattr(os, 'system')('x')\n", "src/orchestrator/a.py", "os.system"),
         ("import os\ngetattr(os, name)('x')\n", "src/orchestrator/a.py", "getattr"),
         ("import os\nf = os\nf.system('x')\n", "src/orchestrator/a.py", "os used as a value"),
+        (
+            "from orchestrator.foundation import launcher\nlauncher.subprocess.run(['x'])\n",
+            "src/orchestrator/a.py",
+            "through another module",
+        ),
+        ("import os\nos.path.os.system('x')\n", "src/orchestrator/a.py", "through another module"),
+        (
+            "import asyncio\nasyncio.subprocess.create_subprocess_exec('x')\n",
+            "src/orchestrator/a.py",
+            "through another module",
+        ),
+        (
+            "import asyncio\nasyncio.get_running_loop().subprocess_exec(p, 'x')\n",
+            "src/orchestrator/a.py",
+            "subprocess_exec",
+        ),
+        ("loop.subprocess_shell(p, 'x')\n", "src/orchestrator/a.py", "subprocess_shell"),
+        (
+            "import concurrent.futures\nconcurrent.futures.ProcessPoolExecutor()\n",
+            "src/orchestrator/a.py",
+            "ProcessPoolExecutor",
+        ),
+        (
+            "from concurrent import futures\nfutures.ProcessPoolExecutor()\n",
+            "src/orchestrator/a.py",
+            "ProcessPoolExecutor",
+        ),
+        (
+            "import builtins\nbuiltins.__import__('os').system('x')\n",
+            "src/orchestrator/a.py",
+            "__import__",
+        ),
+        ("import sys\nsys.modules['os'].system('x')\n", "src/orchestrator/a.py", "sys.modules"),
+        (
+            "from sys import modules\nmodules['subprocess'].run(['x'])\n",
+            "src/orchestrator/a.py",
+            "sys.modules",
+        ),
     ],
 )
 def test_seeded_bad_source_is_flagged(source: str, relpath: str, expected: str) -> None:
@@ -380,6 +434,15 @@ def test_seeded_bad_source_is_flagged(source: str, relpath: str, expected: str) 
             "src/orchestrator/services/a.py",
         ),
         ("import os\ngetattr(os, 'O_BINARY', 0)\nos.environ.get('A')\n", "src/orchestrator/a.py"),
+        ("import os\nif hasattr(os, 'getuid'):\n    os.getuid()\n", "src/orchestrator/a.py"),
+        (
+            "import sys\nsys.modules.get(__name__)\nsys.modules['orchestrator']\n",
+            "src/orchestrator/a.py",
+        ),
+        (
+            "import concurrent.futures\nconcurrent.futures.ThreadPoolExecutor()\n",
+            "src/orchestrator/a.py",
+        ),
     ],
 )
 def test_seeded_good_source_passes(source: str, relpath: str) -> None:
