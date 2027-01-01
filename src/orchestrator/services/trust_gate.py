@@ -20,6 +20,8 @@ _NAME_LIMIT = 200
 class Authorization:
     path: Path
     interpreter: Interpreter
+    #: The skill folder, only when it was checked against what the program was built with.
+    built_in_directory: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -213,10 +215,12 @@ def _resolve(skill: str, script: str, config: trust_config.TrustConfig) -> Autho
         raise _Refused("the script resolves outside its skill folder")
     if not any(locator.is_within(resolved, allowed.resolve()) for allowed in roots):
         raise _Refused("the script is outside every allowed root")
+    built_in_directory = None
     if locator.is_compiled() and locator.is_within(
         real_directory, locator.package_root().resolve()
     ):
         _require_built_in(skill, skill_directory)
+        built_in_directory = skill_directory
     if config.mode is not TrustMode.STRICT and _passes_through_link(target, root):
         raise _Refused(f"the path uses a link, which {config.mode} does not allow")
 
@@ -225,7 +229,7 @@ def _resolve(skill: str, script: str, config: trust_config.TrustConfig) -> Autho
         raise _Refused("unsupported script type")
     if interpreter is Interpreter.WINDOWS_SHELL and sys.platform != "win32":
         raise _Refused("this script type runs on Windows only")
-    return Authorization(resolved, interpreter)
+    return Authorization(resolved, interpreter, built_in_directory)
 
 
 def _require_unpacked_in_place() -> None:

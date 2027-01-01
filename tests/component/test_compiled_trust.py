@@ -7,8 +7,10 @@ import sys
 import pytest
 from harness import files_under, link_directory
 
-from orchestrator.foundation import import_guard, locator, package_manifest
+from orchestrator.entry import worker
+from orchestrator.foundation import import_guard, locator, package_manifest, process_tree
 from orchestrator.foundation.diagnostics import Diagnostics
+from orchestrator.foundation.values import Interpreter
 from orchestrator.services import trust_gate
 
 
@@ -39,7 +41,30 @@ def denied(*args) -> str:
 
 
 def test_a_skill_that_matches_the_build_runs(built):
-    assert isinstance(decide(), trust_gate.Authorization)
+    assert decide().built_in_directory == built.package / "skills" / "demo"
+
+
+def test_a_skill_from_a_trusted_root_opens_no_package_folder(built):
+    other = built.base / "trusted"
+    built.script("skills/mine/m.py", "", root=other)
+    built.trust(f"roots = ['{other}']\n")
+    assert decide("mine", "m.py").built_in_directory is None
+
+
+@pytest.mark.parametrize("folder", [None, "verified"])
+def test_the_worker_allows_only_the_folder_the_gate_verified(built, monkeypatch, folder):
+    directory = folder and built.base / folder
+    decision = trust_gate.Authorization(
+        built.package / "skills/demo/run.py", Interpreter.PRODUCT_WORKER, directory
+    )
+    allowed: list = []
+    monkeypatch.setattr(trust_gate, "authorize", lambda *args, **kwargs: decision)
+    monkeypatch.setattr(import_guard, "allow", allowed.append)
+    monkeypatch.setattr(process_tree, "contain_current_process", lambda: None)
+    monkeypatch.setattr(worker, "_bound", lambda timeout: None)  # it would end the test run
+    monkeypatch.setattr(worker, "_run", lambda path, args: 0)
+    assert worker.main(["demo", "run.py"]) == 0
+    assert allowed == ([directory] if directory else [])
 
 
 @pytest.mark.parametrize(
