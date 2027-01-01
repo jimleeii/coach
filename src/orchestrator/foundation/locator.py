@@ -194,7 +194,7 @@ def workspace_root(given: str) -> Path:
     # Windows drops trailing dots and spaces, so such a part means the folder before it,
     # and in first place the working directory.
     blank = "." + string.whitespace
-    parts = re.split(r"[\\/]", given)
+    parts = re.split(r"[\\/]", os.path.splitdrive(given)[1])  # "C:..." is blank too
     if not given or any(p not in ("", ".", "..") and not p.strip(blank) for p in parts):
         raise NotADirectoryError(given)
     root = Path(given).resolve(strict=True)
