@@ -67,15 +67,13 @@ An error that PowerShell displays, for example from `throw`, `Write-Error` or an
 
 ### Allowed script locations (allowlist)
 
-Scripts may be executed from **only** the following paths, relative to a trusted root (see Validation Logic):
+Scripts may be executed from **only** the following path, relative to a trusted root (see Validation Logic):
 
-1. **Skills directory**: `skills/<skill_name>/` (primary use case via `run_skill_script()`; the script must resolve inside its own skill folder)
-2. **Scripts directory**: `scripts/` (internal orchestration helpers)
-3. **Test scripts directory**: `test-scripts/` (for development and CI validation)
+1. **Skills directory**: `skills/<skill_name>/` (the script must resolve inside its own skill folder)
 
 ### Blocked script locations (deny)
 
-The allowlist decides. A trusted root may sit under a home directory (a repository checkout or a client's user-level skills folder), and a script in its allowlisted folders may run. Outside those folders, scripts **must NOT** be executed, including from:
+The allowlist decides. A trusted root may sit under a home directory (a repository checkout or a client's user-level skills folder), and a script in its allowlisted folder may run. Outside that folder, scripts **must NOT** be executed, including from:
 
 - System paths (`/bin`, `/usr/bin`, `/usr/local/bin`, etc. on Unix; `C:\Windows`, `C:\Program Files`, etc. on Windows)
 - User home directories (`~`, `$HOME`, `%USERPROFILE%`, etc.)
@@ -90,7 +88,7 @@ When `run_script(path)` is invoked:
 1. **Read the trust mode** once: trim and lower-case it. Any unknown, empty, or misspelled value means the strictest mode, `strict-no-symlinks`.
 2. **Take the trusted roots** from the `roots` list in the per-user `trust.toml` (see Configuration) and the package root. Never take a root from an environment variable. The workspace is not a trusted root unless the configuration names it, because a cloned repository controls what is in it. Never derive a root from the script's own path or its enclosing repository.
 3. **Normalize** the path: resolve `.`, `..`, and links to an absolute canonical form.
-4. **Check the allowlist**: permit only if the resolved path is inside `skills/`, `scripts/`, or `test-scripts/` of a trusted root.
+4. **Check the allowlist**: permit only if the resolved path is inside a skill folder, `skills/<skill_name>/`, of a trusted root. A file directly in `skills/` is rejected.
 5. **Links**: in `strict-no-symlinks`, reject any path that passes through a link. The PowerShell pattern rejects links in every mode, because Windows PowerShell cannot resolve link targets reliably.
 
 For `run_skill_script()`, also require that the skill name is a single path component and that the script resolves inside that skill's folder.
@@ -106,7 +104,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-ALLOWED = ("skills", "scripts", "test-scripts")
+ALLOWED = ("skills",)
 MODES = ("strict", "strict-no-symlinks")
 
 
@@ -170,9 +168,12 @@ def validate_script_path(
             return False, f"Skill name is not a single path component: {skill_name}"
         folders = (f"skills/{skill_name}",)
 
+    # Without a skill name, the path must still name a skill folder and a file in it
+    depth = 2 if skill_name is None else 1
     for root in roots:
         for name in folders:
-            if resolved.is_relative_to(root.resolve() / name):
+            base = root.resolve() / name
+            if resolved.is_relative_to(base) and len(resolved.relative_to(base).parts) >= depth:
                 return True, ""
 
     return False, f"Script path outside allowed locations: {resolved}"
@@ -189,7 +190,7 @@ function Test-ScriptPath {
         [string]$Mode = "strict"  # mode from trust.toml
     )
 
-    $Folders = "skills", "scripts", "test-scripts"
+    $Folders = @("skills")
     if ($PSBoundParameters.ContainsKey("SkillName")) {
         if ($SkillName -in "", ".", ".." -or $SkillName -match '[\\/:]') {
             return @{ Valid = $false; Reason = "Skill name is not a single path component: $SkillName" }
@@ -220,7 +221,11 @@ function Test-ScriptPath {
         foreach ($Name in $Folders) {
             $Dir = [IO.Path]::GetFullPath((Join-Path $Root $Name)) + $Sep
             if ($Item.FullName.StartsWith($Dir, [StringComparison]::OrdinalIgnoreCase)) {
-                return @{ Valid = $true; Reason = "" }
+                # Without a skill name, the path must still name a skill folder and a file in it
+                $Rest = $Item.FullName.Substring($Dir.Length)
+                if ($PSBoundParameters.ContainsKey("SkillName") -or $Rest -match '[\\/]') {
+                    return @{ Valid = $true; Reason = "" }
+                }
             }
         }
     }
@@ -265,22 +270,22 @@ def run_script(path: str, args: Optional[List[str]] = None, timeout: int = 30) -
 
 ## Scripts outside the allowlist
 
-There is no mode or exception that runs them, in CI or elsewhere. Move the script into an allowlisted folder, or add its root to the configuration; it must still sit in `skills/`, `scripts/` or `test-scripts/` of that root.
+There is no mode or exception that runs them, in CI or elsewhere. Move the script into a skill folder, or add its root to the configuration; it must still sit in `skills/<skill_name>/` of that root.
 
 ## Testing
 
 Tests MUST validate:
 
-1. ✓ Allowed paths (within `skills/`, `scripts/`, `test-scripts/`) execute successfully
+1. ✓ Allowed paths (within `skills/`) execute successfully
 2. ✓ Blocked absolute paths outside the repository are rejected
-3. ✓ Path traversal attempts (e.g., `scripts/../../../etc/passwd`) are rejected
+3. ✓ Path traversal attempts (e.g., `skills/../../../etc/passwd`) are rejected
 4. ✓ User home directory paths outside the allowlist are rejected
 5. ✓ Temporary directory paths outside the allowlist are rejected
 6. ✓ Relative paths that resolve outside the allowlist are rejected
 7. ✓ Symlink resolution behavior is as documented (if strict-no-symlinks mode is implemented)
 8. ✓ An unknown or empty trust mode blocks a script outside the allowlist
 9. ✓ A script in an unrelated repository is rejected
-10. ✓ A script in the workspace's `scripts/` folder is rejected unless the workspace is a configured root
+10. ✓ A script in the workspace's `skills/` folder is rejected unless the workspace is a configured root
 11. ✓ The mode value `permissive` is treated as unrecognised and runs no blocked script
 
 ## Rollout
@@ -289,8 +294,8 @@ Tests MUST validate:
 
 ## Backwards compatibility
 
-- Calls within `skills/`, `scripts/`, and `test-scripts/` of the package root require **no changes**. To run scripts from those folders of a workspace, add it to `roots` in `trust.toml`.
-- Legacy calls from outside those directories are blocked.
+- Calls within `skills/` of the package root require **no changes**. To run scripts from that folder of a workspace, add it to `roots` in `trust.toml`.
+- Legacy calls from outside that directory, including from `scripts/` and `test-scripts/`, are blocked. Move those scripts into a skill folder.
 
 ## Related policies
 

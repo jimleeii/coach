@@ -36,7 +36,7 @@ def remove_build_tool_variables() -> None:
 
 
 def package_root() -> Path:
-    """Folder that holds ``skills/`` and ``scripts/``.
+    """Folder that holds ``skills/``.
 
     Source: the checkout (``<root>/src/orchestrator``). Compiled: the unpack folder, which
     holds ``orchestrator/`` and the data folders side by side.

@@ -351,7 +351,7 @@ Error and warning convention (NFR-REL-02, NFR-OBS-04, principle P-4). Every comp
 
 Initialization (FR-PER-14). C-04 calls C-21 for the initialize operation and before the first write of every plan phase (`gw --> init`), so the store exists before anything is persisted. No runtime component loads policy: the host reads the policy tree C-02 at session start, which is the FR-SKL-07 default, and no reload feature exists (ADR-07).
 
-**Source layout** (owner decision, 2026-12-31). Code is in `src/orchestrator/` with one folder per layer: `entry/` (3), `coordination/` (2), `services/` (1), `foundation/` (0). `skills/` is the policy-skill root and `scripts/` holds internal helper scripts; the folder holding both is the package root, which in the built executable is the unpack folder of that version. `tests/` and `packaging/` are not shipped, nor is a `test-scripts/` folder, although the trust allow-list still names it. Build output goes to the ignored `build/` and `dist/`.
+**Source layout** (owner decision, 2026-12-31). Code is in `src/orchestrator/` with one folder per layer: `entry/` (3), `coordination/` (2), `services/` (1), `foundation/` (0). `skills/` is the policy-skill root and the only folder that scripts run from; the folder holding it is the package root, which in the built executable is the unpack folder of that version. `tests/` and `packaging/` are not shipped. Build output goes to the ignored `build/` and `dist/`.
 
 ### 5.3 Component table
 

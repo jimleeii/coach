@@ -16,9 +16,8 @@ class Interpreter(StrEnum):
 
 STRICTEST_MODE = TrustMode.STRICT_NO_SYMLINKS
 
+#: The only folder under a trusted root that scripts run from (FR-SEC-08).
 SKILLS_DIRECTORY = "skills"
-#: Allowed script folders under a trusted root (equal to the policy text, FR-SEC-08).
-ALLOWED_DIRECTORIES = (SKILLS_DIRECTORY, "scripts", "test-scripts")
 
 #: File suffix to interpreter; any other type is rejected (FR-SEC-02).
 INTERPRETERS = MappingProxyType(

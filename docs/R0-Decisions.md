@@ -51,13 +51,14 @@ src/orchestrator/
   services/       # layer 1
   foundation/     # layer 0
 skills/           # policy-skill root, one folder per skill
-scripts/          # internal helper scripts
 tests/            # test-only scripts and fixtures are built in temporary folders
 packaging/        # package definition and packager
 build/  dist/     # ignored output
 ```
 
-The package root is the folder that holds `skills/` and `scripts/`. In the built executable it is the unpack folder of that version. The `test-scripts/` folder stays in the allow-list but is not shipped.
+The package root is the folder that holds `skills/`. In the built executable it is the unpack folder of that version.
+
+Narrowed by the owner on 2026-12-31: for R0, scripts run only from `skills/`. The `scripts/` and `test-scripts/` folders came from an old project and are no longer allowed.
 
 **Decision D3: the debug switch is `ORCHESTRATOR_DEBUG`.** Only the value `1` turns it on. It is off otherwise. A repository that sets it can cause prompt text to be written to the per-user debug file, but never to the working tree.
 

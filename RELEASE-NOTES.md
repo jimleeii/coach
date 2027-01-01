@@ -14,6 +14,10 @@
 - An error inside a child `powershell { }` block is not seen, so the script is reported as successful when it exits with 0.
 - A script that sets `$ErrorView = 'CategoryView'` hides the lines by which an error is recognised.
 
+### Changed
+
+- The trust policy (`docs/rules/Trust.Boundary.md`) no longer allows `scripts/` or `test-scripts/`. A client that applies the policy itself must block scripts there; move them into a skill folder, `skills/<skill_name>/`. The policy's code samples now also reject a file directly in `skills/`. The program already did both.
+
 ## 0.1.1 (R0 fixes)
 
 ### Fixed since 0.1.0
