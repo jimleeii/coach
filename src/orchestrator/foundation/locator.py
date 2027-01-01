@@ -10,7 +10,7 @@ import string
 import sys
 from pathlib import Path
 
-from orchestrator.foundation import package_manifest
+from orchestrator.foundation import package_manifest, values
 
 _PACKAGE_DIRECTORY = Path(__file__).resolve().parents[1]  # .../orchestrator
 
@@ -31,7 +31,7 @@ def remove_build_tool_variables() -> None:
     them again before a helper can see or pass them on. Nuitka leaves the library-path
     variables alone and restores PATH and the Python variables itself (CG-16 checks this).
     """
-    for name in [n for n in os.environ if n.upper().startswith("NUITKA_")]:
+    for name in [n for n in os.environ if n.upper().startswith(values.BUILD_TOOL_PREFIX)]:
         del os.environ[name]
 
 

@@ -76,8 +76,7 @@ class Child(Protocol):
     """What is needed of the started process; only the launcher creates one."""
 
     pid: int
-
-    def poll(self) -> int | None: ...
+    _handle: int  # Windows only: the process handle that Popen holds
 
     def kill(self) -> None: ...
 

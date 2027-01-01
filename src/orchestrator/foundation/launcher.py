@@ -11,10 +11,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from orchestrator.foundation import values
 from orchestrator.foundation.process_tree import ProcessTree
 
 # Build-tool, Python and .NET runtime variables; the last four can inject code.
-_REMOVED_PREFIXES = ("NUITKA_", "PYTHON", "COR_", "CORECLR_", "COMPLUS_", "DOTNET_")
+_REMOVED_PREFIXES = (values.BUILD_TOOL_PREFIX, "PYTHON", "COR_", "CORECLR_", "COMPLUS_", "DOTNET_")
 _DRAIN_SECONDS = 5
 
 

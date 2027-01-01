@@ -30,6 +30,9 @@ SCRIPT_TIMEOUT_SECONDS: float = 30
 
 DIAGNOSTICS_MAX_BYTES = 10 * 1024 * 1024
 
+#: Variables the build tool adds; none may reach a helper or a child process (C-14).
+BUILD_TOOL_PREFIX = "NUITKA_"
+
 WORKER_COMMAND = "__worker__"
 DEBUG_VARIABLE = "ORCHESTRATOR_DEBUG"
 TRUST_MODE_VARIABLE = "ORCHESTRATOR_TRUST_MODE"

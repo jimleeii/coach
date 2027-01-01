@@ -133,15 +133,20 @@ def _loggable(skill: str, script: str) -> tuple[str, str]:
     return shown_skill, shown_script
 
 
+def _search_order(configured: Sequence[Path]) -> list[Path]:
+    """Where skills are looked for; the package comes first, so no root can shadow it."""
+    return [locator.package_root(), *configured]
+
+
 def _existing_skill(skill: str) -> Path | None:
     """The folder of the skill under the package or a trusted root."""
     _require_name(skill)
-    roots = [locator.package_root()]
+    configured: Sequence[Path] = ()
     try:
-        roots += trust_config.load(os.environ).roots
+        configured = trust_config.load(os.environ).roots
     except Exception:  # noqa: BLE001, S110 - without a usable configuration, the package only
         pass
-    for root in roots:
+    for root in _search_order(configured):
         skills_root = root / values.SKILLS_DIRECTORY
         if _has_entry(skills_root, skill) and (skills_root / skill).is_dir():
             return skills_root / skill
@@ -182,8 +187,7 @@ def _require_relative(script: str) -> None:
 
 def _resolve(skill: str, script: str, config: trust_config.TrustConfig) -> Authorization:
     """Containment, allowed roots, link handling and file type, in that order."""
-    roots = [locator.package_root(), *config.roots]
-    # The package comes first, so a configured root cannot shadow a shipped skill.
+    roots = _search_order(config.roots)
     for root in roots:
         skills_root = root / values.SKILLS_DIRECTORY
         skill_directory = skills_root / skill
