@@ -226,7 +226,8 @@ def test_windows_shell_gets_the_system_module_path(product, monkeypatch):
     values = [value for key, value in seen.items() if key.upper() == "PSMODULEPATH"]
     assert len(values) == 1
     folders = [Path(part) for part in values[0].split(os.pathsep)]
-    assert folders
+    # First the system's own modules: a faster start on ARM64, and they cannot be shadowed.
+    assert folders[0] == locator.windows_shell().parent / "Modules"
     assert all(folder.is_absolute() for folder in folders)
     assert all("WindowsPowerShell" in folder.parts for folder in folders)
     assert not any(folder.is_relative_to(product.base) for folder in folders)

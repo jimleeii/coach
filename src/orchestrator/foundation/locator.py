@@ -180,9 +180,11 @@ def windows_module_path() -> str:
     key = r"SOFTWARE\Microsoft\Windows\CurrentVersion"
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key) as handle:
         program_files, _ = winreg.QueryValueEx(handle, "ProgramFilesDir")
+    # The system folder first: with Program Files first, every start of PowerShell took 22 s
+    # longer on Windows ARM64, and a system command could be supplied from there.
     modules = (
-        Path(program_files) / "WindowsPowerShell" / "Modules",
         windows_shell().parent / "Modules",
+        Path(program_files) / "WindowsPowerShell" / "Modules",
     )
     return os.pathsep.join(str(folder) for folder in modules)
 
