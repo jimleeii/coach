@@ -22,7 +22,9 @@ CONTENT_SIGNATURES = (
     b"\x7fELF",  # Linux
     b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe",  # macOS, one architecture
     b"\xfe\xed\xfa\xcf", b"\xfe\xed\xfa\xce",
-    b"\xca\xfe\xba\xbe",  # macOS, universal
+    b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf",  # macOS, universal (32- and 64-bit)
+    b"!<arch>\n",  # static library
+    b"PK\x05\x06",  # empty zip
     b"PK\x03\x04", b"\x1f\x8b", b"\xfd7zXZ\x00", b"7z\xbc\xaf\x27\x1c", b"BZh",
     b"\x28\xb5\x2f\xfd", b"Rar!",
 )
@@ -133,6 +135,9 @@ def test_tracked_tree_has_no_forbidden_artifacts() -> None:
         b"\xcf\xfa\xed\xfe",
         b"MZ\x90\x00",
         b"PK\x03\x04",
+        b"PK\x05\x06" + bytes(18),
+        b"\xca\xfe\xba\xbf",
+        b"!<arch>\n",
         b"\xfd7zXZ\x00",
         bytes(257) + b"ustar",
     ],
@@ -165,4 +170,4 @@ def test_ignore_rules_cover_build_output(path: str, ignored: bool) -> None:
     result = subprocess.run(
         ["git", "check-ignore", "--quiet", "--no-index", path], cwd=ROOT, timeout=60
     )
-    assert (result.returncode == 0) is ignored
+    assert result.returncode == (0 if ignored else 1)  # 128 is a git error

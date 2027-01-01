@@ -7,11 +7,13 @@ from pathlib import Path
 import pytest
 from harness import document
 
-from orchestrator.foundation import launcher
+from orchestrator.foundation import launcher, locator
 
 #: Not the virtual environment's redirector, which has its own rules for child processes.
 _PYTHON = getattr(sys, "_base_executable", sys.executable)
-_DELAY = 8
+#: Generous for a cold start on a slow runner. The grandchild waits longer than this.
+_TIMEOUT = 15
+_DELAY = 20
 
 
 def late_writer(folder: Path) -> tuple[Path, Path, Path]:
@@ -27,7 +29,8 @@ def late_writer(folder: Path) -> tuple[Path, Path, Path]:
 
 def assert_killed(started: Path, sentinel: Path) -> None:
     assert started.exists(), "the grandchild never ran, so the test proves nothing"
-    time.sleep(_DELAY + 1)
+    # Wait until well after the grandchild would have written, had it lived.
+    time.sleep(max(0, started.stat().st_mtime + _DELAY + 1 - time.time()))
     assert not sentinel.exists(), "the grandchild outlived the timeout"
 
 
@@ -39,9 +42,25 @@ def test_launcher_timeout_kills_grandchildren(tmp_path):
         "                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
         "time.sleep(60)\n"
     )
-    result = launcher.run([_PYTHON, "-I", "-c", parent], timeout=4, cwd=tmp_path)
+    result = launcher.run([_PYTHON, "-I", "-c", parent], timeout=_TIMEOUT, cwd=tmp_path)
     assert result.timed_out
     assert_killed(started, sentinel)
+
+
+def blocked_by_execution_policy(script: Path) -> bool:
+    """Whether Windows PowerShell itself refuses to load the script because of its policy.
+
+    The product returns only the last error line, so this reads the whole message. The help
+    topic it names is not translated; the message is wrapped, so line breaks are dropped.
+    """
+    shell = [str(locator.windows_shell()), "-NoProfile", "-NonInteractive", "-File"]
+    result = launcher.run(
+        [*shell, str(script), "there"],
+        timeout=_TIMEOUT,
+        cwd=script.parent,
+        overrides={"PSModulePath": locator.windows_module_path()},
+    )
+    return "about_Execution_Policies" in result.stderr.replace("\n", "")
 
 
 @pytest.fixture
@@ -50,9 +69,9 @@ def powershell(product, monkeypatch):
     if sys.platform != "win32":
         pytest.skip("Windows only")
     monkeypatch.delenv("PSExecutionPolicyPreference", raising=False)
-    product.script("skills/demo/hello.ps1", "Write-Output \"hello $($args[0])\"\n")
+    hello = product.script("skills/demo/hello.ps1", "Write-Output \"hello $($args[0])\"\n")
     completed = product.request("demo", "hello.ps1", "there")
-    if "running scripts is disabled" in completed.stdout:
+    if completed.returncode != 0 and blocked_by_execution_policy(hello):
         pytest.skip("this machine's execution policy blocks scripts")
     product.hello = document(completed)
     return product
@@ -70,7 +89,7 @@ def test_powershell_timeout_kills_grandchildren(powershell, tmp_path):
         f"Start-Process -WindowStyle Hidden -FilePath '{_PYTHON}' "
         f"-ArgumentList '-I', '\"{script}\"'\nStart-Sleep -Seconds 60\n",
     )
-    powershell.configure(timeout=5)
+    powershell.configure(timeout=_TIMEOUT)
     result = document(powershell.request("demo", "spawn.ps1"))
     assert result["errors"][0]["code"] == "script_timeout", result
     assert_killed(started, sentinel)

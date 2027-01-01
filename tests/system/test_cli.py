@@ -201,9 +201,18 @@ def test_a_later_request_reads_no_more_directories(product, capfdbinary):
         active[0] = False
 
 
+@pytest.mark.parametrize("name", ["", " ", ". ", "...", " . . ", "\t"])
 @pytest.mark.parametrize("operation", ["init", "request"])
-def test_empty_workspace_is_refused_and_writes_nothing(product, operation):
-    completed = product.run(operation, "--workspace", "")
+def test_blank_workspace_is_refused_and_writes_nothing(product, operation, name):
+    completed = product.run(operation, "--workspace", name)
     assert completed.returncode == 2, completed.stdout
     assert document(completed)["status"] == "invalid"
     assert list(product.workspace.iterdir()) == []
+
+
+@pytest.mark.parametrize("name", [".", ".."])
+def test_dot_and_dot_dot_still_name_a_workspace(product, monkeypatch, name):
+    inner = product.workspace / "inner"
+    inner.mkdir()
+    monkeypatch.chdir(inner)
+    assert gateway.parse(["init", "--workspace", name]).workspace == (inner / name).resolve()

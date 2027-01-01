@@ -107,17 +107,58 @@ def test_trust_level_is_the_same_before_and_after_a_call(gate):
     assert before == (trust_config.load({}), (gate.data / "trust.toml").read_bytes())
 
 
-def test_denial_record_holds_names_but_not_prose(gate):
+def denied_message(product, skill: str, script: str) -> str:
+    """The message of the one denial record this request adds."""
+    before = len(denial_records(product)) if (product.data / "diagnostics.log").exists() else 0
+    outcome = trust_gate.run_script(
+        skill, script, [], cwd=product.workspace, diagnostics=product.diagnostics
+    )
+    assert isinstance(outcome, trust_gate.Denial)
+    (record,) = denial_records(product)[before:]
+    return record["message"]
+
+
+def hidden(name: str) -> str:
+    return f"<{len(name)} characters, not shown>"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "summarise the confidential merger plan",
+        "summarise-the-confidential-merger-plan",
+        "sk-live-51H8xQ2eZvKYlo2C0aBcDeFgH",
+        "missing.py",
+        "x.py. . .",
+        "merger\0plan",
+        "merger" * 20_000,
+        "merger/" * 5_000,
+    ],
+)
+def test_denial_record_shows_only_the_length_of_a_name_that_does_not_exist(gate, text):
     """A prompt passed as a name must not reach the log (FR-SEC-05, FR-SEC-06)."""
-    prose = "summarise the confidential merger plan"
-    for skill, script in ((prose, "x.py"), ("demo", prose), ("demo", "missing.py")):
-        outcome = trust_gate.run_script(
-            skill, script, [], cwd=gate.workspace, diagnostics=gate.diagnostics
-        )
-        assert isinstance(outcome, trust_gate.Denial)
-    messages = [record["message"] for record in denial_records(gate)]
-    assert len(messages) == 3
-    assert not any("merger" in message for message in messages)
-    assert "skill='demo' script='missing.py'" in messages[2]
-    assert f"<{len(prose)} characters, not shown>" in messages[0]
+    as_skill = denied_message(gate, text, "x.py")
+    assert f"(skill={hidden(text)} script={hidden('x.py')})" in as_skill
+    if text != "x.py. . .":  # Windows opens x.py by this name, so it may not be denied
+        as_script = denied_message(gate, "demo", text)
+        assert f"(skill='demo' script={hidden(text)})" in as_script
     assert (gate.data / "debug.log").read_text() == ""
+
+
+@pytest.mark.parametrize("script", ["my tool.rb", "sub folder/r\u00e9sum\u00e9 \u6587.rb"])
+def test_denial_record_shows_the_names_of_what_exists(gate, script):
+    gate.script(f"skills/demo/{script}", "")
+    assert f"(skill='demo' script={script!r})" in denied_message(gate, "demo", script)
+
+
+def test_denial_record_shows_names_from_a_trusted_root(gate):
+    root = gate.base / "trusted"
+    gate.script("skills/other skill/x.rb", "", root=root)
+    gate.trust(f'mode = "strict"\nroots = [{json.dumps(str(root))}]')
+    message = denied_message(gate, "other skill", "x.rb")
+    assert "(skill='other skill' script='x.rb')" in message
+
+
+def test_denial_record_uses_the_package_when_the_configuration_is_unreadable(gate):
+    gate.trust("mode = ")
+    assert "(skill='demo' script='x.py')" in denied_message(gate, "demo", "x.py")
