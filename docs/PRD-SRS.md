@@ -1222,7 +1222,7 @@ The folder rules/ (14 policy files) was compared with this draft on 2026-12-29. 
 | RC-6 | Adaptive scoring (Model.Policy) | adaptive-score-based is the default mode | Not implemented (PNG-6, A-Q12) | **Rules updated**: labelled as guidance |
 | RC-7 | Logging for direct cycles (Logging.Policy) | No behaviour or skill-usage records | Exactly one checkpoint per cycle (FR-PER-01) | **Rules updated**: one checkpoint for direct cycles |
 | RC-8 | Trust check (Trust.Boundary) | An unrecognised trust mode still runs the script; repository root found from the script's own path; permissive rollout first | Fail closed; roots never from the script (FR-SEC-07, FR-SEC-08) | **Rules updated**: fail closed, no permissive rollout |
-| RC-9 | Script locations (Trust.Boundary) | skills, scripts and test-scripts folders | Only inside the script's own skill folder (FR-SEC-01) | **Partly updated**: skill scripts stay in their own folder; scripts/ and test-scripts/ kept, owner decision |
+| RC-9 | Script locations (Trust.Boundary) | skills, scripts and test-scripts folders | Only inside the script's own skill folder (FR-SEC-01) | **Rules updated**: only `skills/`; scripts/ and test-scripts/ dropped (owner, 2026-12-31) |
 | RC-10 | Dispatch classes (Routing.Policy, Workflow.Policy) | Three classes | Four, including concurrent (FR-DSP-02) | **Rules updated** |
 
 ### C.2 In the rules, with no requirement in this draft

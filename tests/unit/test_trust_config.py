@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 from harness import link_directory, sentinel_body
 
-from orchestrator.foundation import values
 from orchestrator.foundation.diagnostics import Diagnostics
 from orchestrator.services import trust_config, trust_gate
 from orchestrator.services.trust_config import TrustConfigError, normalize_mode
@@ -137,9 +136,20 @@ def test_link_handling_follows_the_level(product, mode, allowed):
     assert isinstance(decide("demo", "alias/x.py"), trust_gate.Authorization) is allowed
 
 
-def test_documented_and_runtime_directory_lists_are_equal():
+def test_gate_runs_scripts_only_from_the_documented_folder(product):
     root = Path(__file__).resolve().parents[2]
     policy = (root / "docs/rules/Trust.Boundary.md").read_text(encoding="utf-8")
     section = policy.split("### Allowed script locations")[1].split("###")[0]
-    documented = re.findall(r"^\d+\. \*\*.*?\*\*: `([\w-]+)/", section, re.MULTILINE)
-    assert tuple(documented) == values.ALLOWED_DIRECTORIES
+    [documented] = re.findall(r"^\d+\. \*\*.*?\*\*: `([\w-]+)/", section, re.MULTILINE)
+
+    product.trust(f'mode = "strict"\nroots = ["{product.workspace.as_posix()}"]')
+    product.script(f"{documented}/demo/x.py", "print()\n")
+    assert isinstance(decide("demo", "x.py"), trust_gate.Authorization)
+
+    for trusted in (product.package, product.workspace):
+        for other in ("scripts", "test-scripts"):
+            product.script(f"{other}/demo/y.py", "print()\n", root=trusted)
+            product.script(f"{other}/old/y.py", "print()\n", root=trusted)
+            assert isinstance(decide("demo", "y.py"), trust_gate.Denial)
+            assert isinstance(decide("old", "y.py"), trust_gate.Denial)
+            assert isinstance(decide("demo", f"../../{other}/demo/y.py"), trust_gate.Denial)
