@@ -148,6 +148,7 @@ def test_gate_runs_scripts_only_from_the_documented_folder(product):
 
     for trusted in (product.package, product.workspace):
         for other in ("scripts", "test-scripts"):
+            product.script(f"{other}/y.py", "print()\n", root=trusted)  # the old flat layout
             product.script(f"{other}/demo/y.py", "print()\n", root=trusted)
             product.script(f"{other}/old/y.py", "print()\n", root=trusted)
             assert isinstance(decide("demo", "y.py"), trust_gate.Denial)

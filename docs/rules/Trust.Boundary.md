@@ -74,7 +74,7 @@ When `run_script(path)` is invoked:
 1. **Read the trust mode** once: trim and lower-case it. Any unknown, empty, or misspelled value means the strictest mode, `strict-no-symlinks`.
 2. **Take the trusted roots** from the `roots` list in the per-user `trust.toml` (see Configuration) and the package root. Never take a root from an environment variable. The workspace is not a trusted root unless the configuration names it, because a cloned repository controls what is in it. Never derive a root from the script's own path or its enclosing repository.
 3. **Normalize** the path: resolve `.`, `..`, and links to an absolute canonical form.
-4. **Check the allowlist**: permit only if the resolved path is inside `skills/` of a trusted root.
+4. **Check the allowlist**: permit only if the resolved path is inside a skill folder, `skills/<skill_name>/`, of a trusted root. A file directly in `skills/` is rejected.
 5. **Links**: in `strict-no-symlinks`, reject any path that passes through a link. The PowerShell pattern rejects links in every mode, because Windows PowerShell cannot resolve link targets reliably.
 
 For `run_skill_script()`, also require that the skill name is a single path component and that the script resolves inside that skill's folder.
@@ -154,9 +154,12 @@ def validate_script_path(
             return False, f"Skill name is not a single path component: {skill_name}"
         folders = (f"skills/{skill_name}",)
 
+    # Without a skill name, the path must still name a skill folder and a file in it
+    depth = 2 if skill_name is None else 1
     for root in roots:
         for name in folders:
-            if resolved.is_relative_to(root.resolve() / name):
+            base = root.resolve() / name
+            if resolved.is_relative_to(base) and len(resolved.relative_to(base).parts) >= depth:
                 return True, ""
 
     return False, f"Script path outside allowed locations: {resolved}"
@@ -204,7 +207,11 @@ function Test-ScriptPath {
         foreach ($Name in $Folders) {
             $Dir = [IO.Path]::GetFullPath((Join-Path $Root $Name)) + $Sep
             if ($Item.FullName.StartsWith($Dir, [StringComparison]::OrdinalIgnoreCase)) {
-                return @{ Valid = $true; Reason = "" }
+                # Without a skill name, the path must still name a skill folder and a file in it
+                $Rest = $Item.FullName.Substring($Dir.Length)
+                if ($PSBoundParameters.ContainsKey("SkillName") -or $Rest -match '[\\/]') {
+                    return @{ Valid = $true; Reason = "" }
+                }
             }
         }
     }
