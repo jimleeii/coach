@@ -12,6 +12,7 @@ This file keeps the drafting history of the two documents in this folder. Neithe
 
 ## v2.0 (approved 2026-12-31)
 
+- Clarification (2027-01-01): rules/Trust.Boundary records that an unknown command in a PowerShell script can be reported as `script_timeout`, because of PowerShell's module search. No requirement added or removed.
 - Correction (2027-01-01): the Python pattern in rules/Trust.Boundary found `trust.toml` through a call that follows `USERPROFILE`; it now finds the folder as the runtime does. No requirement added or removed.
 - Correction (2026-12-31): SAD section 7.3 now states when a script run is a failure, including PowerShell error records with exit code 0; SAD section 8.3 and rules/Trust.Boundary accept a UTF-8 byte order mark in `trust.toml`. Owner decision: a native program's exit code that a PowerShell script does not pass on is an accepted limitation; rules/Trust.Boundary and README tell script authors how to pass it on. No requirement added or removed.
 - Owner decision (2026-12-31): for R0, scripts run only from `skills/`; `scripts/` and `test-scripts/`, carried over from an old project, are dropped. rules/Trust.Boundary (including its compatibility section), R0-Decisions D2, the SAD source layout and PRD RC-9 changed to match; the unused allow-list constant is removed. The runtime already ran skill scripts only. No requirement added or removed.

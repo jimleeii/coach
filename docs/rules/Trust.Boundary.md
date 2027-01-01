@@ -56,6 +56,8 @@ exit $LASTEXITCODE                                # after the last call, pass it
 
 An error that PowerShell displays, for example from `throw`, `Write-Error` or an unknown command, needs nothing extra: the request reports failure. Catch or silence an error that the script means to pass over.
 
+**Known limitation: an unknown command can be reported as a timeout.** Before PowerShell reports that a command is unknown, it searches the installed modules for it. With large modules installed, that search can take longer than the script time limit, and the request then reports `script_timeout` instead of the error. If a script times out unexpectedly, check it for a mistyped command name or a module that is not installed.
+
 ## Threat model
 
 - **Scenario 1**: Malicious or corrupted script path injection via user input or external source
