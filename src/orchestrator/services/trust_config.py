@@ -52,7 +52,8 @@ def load(environment: Mapping[str, str]) -> TrustConfig:
     """Read the configuration. The environment may only tighten the mode."""
     try:
         path = config_path()
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        # "utf-8-sig" drops one leading byte order mark, which Windows editors may add.
+        data = tomllib.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as error:  # TOMLDecodeError and decoding errors
         name = f"{FILE_NAME} in the per-user data folder"
         raise TrustConfigError(f"cannot read {name}: {type(error).__name__}") from error

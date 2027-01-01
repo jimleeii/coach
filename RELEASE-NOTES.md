@@ -1,5 +1,19 @@
 # Release notes
 
+## Unreleased
+
+### Fixed
+
+- A PowerShell helper script that displays an error, for example from `Write-Error` or an unknown command, is now reported as failed even when it exits with 0. A script that means to continue past an error must catch or silence it, without writing the whole error record to standard error. A program's redirected error output does not count when the script exits with 0.
+- The message for a failed PowerShell helper script now holds the error message, not the `FullyQualifiedErrorId` line.
+- A `trust.toml` saved with a UTF-8 byte order mark no longer makes every script be denied.
+
+### Known limitations
+
+- The exit code of a native program that a PowerShell script starts is not seen. A helper must check it after the call (`if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }`) or end with `exit $LASTEXITCODE`; otherwise it reports success, even after `cmd /c exit 7`.
+- An error inside a child `powershell { }` block is not seen, so the script is reported as successful when it exits with 0.
+- A script that sets `$ErrorView = 'CategoryView'` hides the lines by which an error is recognised.
+
 ## 0.1.1 (R0 fixes)
 
 ### Fixed since 0.1.0

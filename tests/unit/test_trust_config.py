@@ -54,6 +54,10 @@ def test_missing_empty_or_unknown_mode_in_the_file_is_strictest(product, content
         b"roots = [1]",
         b'roots = ["relative/path"]',
         b"\xff\xfe",
+        b"\xef\xbb\xbfmode = ",
+        b'\xef\xbb\xbf\xef\xbb\xbfmode = "strict"',
+        b'mode = "strict"\n\xef\xbb\xbfroots = []',
+        'mode = "strict"'.encode("utf-16"),
     ],
 )
 def test_unusable_configuration_raises(product, content):
@@ -61,6 +65,15 @@ def test_unusable_configuration_raises(product, content):
     (product.data / "trust.toml").write_bytes(content)
     with pytest.raises(TrustConfigError):
         trust_config.load({})
+
+
+def test_a_byte_order_mark_is_accepted(product):
+    """Windows PowerShell and some editors put one in front of UTF-8 text."""
+    product.script("skills/demo/x.py", "print()\n")
+    product.data.mkdir()
+    (product.data / "trust.toml").write_bytes(b'\xef\xbb\xbfmode = "strict"\r\nroots = []\r\n')
+    assert trust_config.load({}).mode == "strict"
+    assert isinstance(decide("demo", "x.py"), trust_gate.Authorization)
 
 
 @pytest.mark.parametrize(

@@ -33,6 +33,7 @@ class Denial:
 class Completion:
     launch: launcher.LaunchResult
     timeout: float
+    interpreter: Interpreter
 
 
 class _Refused(Exception):
@@ -101,7 +102,7 @@ def run_script(
         launch = launcher.run(
             argv, timeout=timeout, cwd=cwd, overrides=overrides, fallback_encoding=encoding
         )
-        return Completion(launch, timeout)
+        return Completion(launch, timeout, decision.interpreter)
     except (OSError, ValueError) as error:
         reason = f"the script could not be started: {type(error).__name__}"
         return _deny(skill, script, reason, diagnostics)
