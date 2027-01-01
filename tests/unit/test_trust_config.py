@@ -1,6 +1,9 @@
 """Trust level and allowed roots (FR-SEC-07, FR-SEC-08)."""
 
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -167,3 +170,25 @@ def test_gate_runs_scripts_only_from_the_documented_folder(product):
             assert isinstance(decide("demo", "y.py"), trust_gate.Denial)
             assert isinstance(decide("old", "y.py"), trust_gate.Denial)
             assert isinstance(decide("demo", f"../../{other}/demo/y.py"), trust_gate.Denial)
+
+
+def test_policy_sample_finds_the_trust_file_without_the_environment(tmp_path):
+    """A client may copy the sample, so no variable may move its trust.toml (D1)."""
+    root = Path(__file__).resolve().parents[2]
+    policy = (root / "docs/rules/Trust.Boundary.md").read_text(encoding="utf-8")
+    sample = policy.split("```python\n")[1].split("```")[0]
+    # A fresh process each time: Windows remembers a folder it has already looked up.
+    program = sample + "\nprint(data_dir())"
+
+    fake = tmp_path / "profile"
+    (fake / "AppData" / "Local").mkdir(parents=True)
+    moved = {name: str(fake) for name in ("HOME", "USERPROFILE", "LOCALAPPDATA")}
+
+    def found(environment):
+        argv = [sys.executable, "-I", "-B", "-c", program]
+        done = subprocess.run(
+            argv, env=environment, capture_output=True, text=True, check=True, timeout=30
+        )
+        return done.stdout
+
+    assert found({**os.environ, **moved}) == found(dict(os.environ))

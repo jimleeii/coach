@@ -25,11 +25,19 @@ def shell(product, monkeypatch):
     return request
 
 
+# For an unknown command PowerShell first searches every installed module, which takes longer
+# than the script time limit on some machines. The error is the same without that search.
+_NO_SEARCH = "$PSModuleAutoLoadingPreference = 'None'\n"
+
+
 @pytest.mark.parametrize(
     ("body", "expected"),
     [
         ("Write-Error 'bad'\n", "bad"),
-        ("no-such-command\nWrite-Output 'after'\n", "'no-such-command' is not recognized"),
+        (
+            f"{_NO_SEARCH}no-such-command\n'after'\n",
+            "'no-such-command' is not recognized",
+        ),
         ("Get-Item C:\\no\\such\\item\nWrite-Output 'after'\n", "Cannot find path"),
     ],
 )
