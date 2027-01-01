@@ -45,8 +45,9 @@ def main(argv: Sequence[str]) -> int:
     if isinstance(decision, trust_gate.Denial):
         return _FAILED  # the gate has written the denial record
     locator.remove_build_tool_variables()
-    # The gate has verified a package skill, so its own modules may be imported.
-    import_guard.allow(locator.package_root() / values.SKILLS_DIRECTORY / skill)
+    # A folder the gate verified against the build may supply the helper's own modules.
+    if decision.built_in_directory is not None:
+        import_guard.allow(decision.built_in_directory)
     _bound(values.SCRIPT_TIMEOUT_SECONDS)
     return _run(decision.path, args)
 
