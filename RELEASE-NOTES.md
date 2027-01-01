@@ -11,7 +11,31 @@
 - A script whose interpreter has no command, and a script that is not Python and is given to the worker, are refused and recorded.
 - The build adds to `package_manifest.py` and no longer replaces it.
 
-The release commit, CI run and start-up time are recorded here once CI has built the executable.
+Release commit: `1b5cf11a9656e3ee5d9370454818fdde5a9796a7` (merge of pull request #4). The executable timed below was built from its parent commit `e842341e49b8820493dd35a64b162a7636b75c56`, which has the same files.
+
+### Release checklist (SAD section 9.7)
+
+| Item | Result | Record |
+|---|---|---|
+| R-CHK-1 Agent loads | Not applicable | As for 0.1.0 |
+| R-CHK-3 Documentation review | Done | No documentation changed since 0.1.0, apart from these notes |
+| R-CHK-4 Gated answers | Done | No change since 0.1.0 |
+| R-CHK-5 CI green | Done | [CI run 53078964420](https://github.com/jimleeii/coach/actions/runs/53078964420) on the release commit passed on all six targets |
+| R-CHK-6 Release artifacts | Start-up time done; checksums and signing not due | As for 0.1.0. Median below |
+
+### Start-up time (NFR-PRF-04, limit 500 ms)
+
+Measured on 2026-12-31 with the Windows x64 executable that CI built (SHA-256 `08a4d01062600260fcb16ea149b624cefbfb09b805b894bc5679e479ccbb8539`), on the same machine as 0.1.0, with Microsoft Defender real-time protection on.
+
+| Measure | Time |
+|---|---|
+| First run of the version (unpacks) | 2483 ms |
+| Median of 20 consecutive `request` runs, set 1 | 197 ms |
+| Set 2 | 220 ms |
+| Set 3 | 233 ms |
+| Slowest of the 60 runs | 362 ms |
+
+For comparison, the CI machines (antivirus state not controlled) in [the run that built it](https://github.com/jimleeii/coach/actions/runs/53077554350) reported medians from 61 to 172 ms.
 
 ### Known limitations
 
