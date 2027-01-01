@@ -1,5 +1,23 @@
 # Release notes
 
+## 0.1.1 (R0 fixes)
+
+### Fixed since 0.1.0
+
+- **Windows on ARM64:** PowerShell helper scripts no longer time out. Each PowerShell start took about 22 s longer than it should, because of the order of the module folders. The system folder now comes first, so a module in `Program Files` can also no longer stand in for a built-in system command.
+- PowerShell output that is not UTF-8 is read in the console's code page. Characters that the code page lacks are still lost inside PowerShell.
+- An empty `--workspace`, or one with a blank or dots-only part, is refused.
+- Records of a refused script name only skills and scripts that exist, so they no longer hold names that may be prompt text.
+- A script whose interpreter has no command, and a script that is not Python and is given to the worker, are refused and recorded.
+- The build adds to `package_manifest.py` and no longer replaces it.
+
+The release commit, CI run and start-up time are recorded here once CI has built the executable.
+
+### Known limitations
+
+- Both limitations listed for 0.1.0 still apply.
+- On Windows, `.ps1` helper scripts fail where the PowerShell execution policy blocks scripts, such as the default `Restricted` policy. The executable does not override the policy.
+
 ## 0.1.0 (R0: secure foundation and hermetic harness)
 
 Release commit: `db296eeac7e021cc2418f81d78128bd08b67ecd4` (merge of pull request #1).
