@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import re
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -14,6 +15,8 @@ from orchestrator.services import trust_config
 
 _COMPONENT = "trust-gate"
 _NAME_LIMIT = 200
+#: What a skill or script name may look like to be written to the log. Prose does not match.
+_LOGGABLE_NAME = re.compile(r"[A-Za-z0-9._/\\-]{1,64}")
 
 
 @dataclass(frozen=True)
@@ -89,9 +92,17 @@ def run_script(
 
 
 def _deny(skill: str, script: str, reason: str, diagnostics: Diagnostics) -> Denial:
+    diagnostics.denial(_COMPONENT, f"{reason} (skill={_logged(skill)} script={_logged(script)})")
     names = f"skill={skill[:_NAME_LIMIT]!r} script={script[:_NAME_LIMIT]!r}"
-    diagnostics.denial(_COMPONENT, f"{reason} ({names})")
+    diagnostics.debug(_COMPONENT, f"denied {names}")
     return Denial(reason)
+
+
+def _logged(name: str) -> str:
+    """The name itself, or only its length: it may be prompt text (FR-SEC-05, FR-SEC-06)."""
+    if _LOGGABLE_NAME.fullmatch(name):
+        return repr(name)
+    return f"<{len(name)} characters, not shown>"
 
 
 def _require_name(skill: str) -> None:

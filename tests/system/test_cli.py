@@ -199,3 +199,11 @@ def test_a_later_request_reads_no_more_directories(product, capfdbinary):
         assert len(reads) <= first
     finally:
         active[0] = False
+
+
+@pytest.mark.parametrize("operation", ["init", "request"])
+def test_empty_workspace_is_refused_and_writes_nothing(product, operation):
+    completed = product.run(operation, "--workspace", "")
+    assert completed.returncode == 2, completed.stdout
+    assert document(completed)["status"] == "invalid"
+    assert list(product.workspace.iterdir()) == []

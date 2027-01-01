@@ -105,3 +105,19 @@ def test_trust_level_is_the_same_before_and_after_a_call(gate):
     before = (trust_config.load({}), (gate.data / "trust.toml").read_bytes())
     assert run(gate).launch.stdout == "ran\n"
     assert before == (trust_config.load({}), (gate.data / "trust.toml").read_bytes())
+
+
+def test_denial_record_holds_names_but_not_prose(gate):
+    """A prompt passed as a name must not reach the log (FR-SEC-05, FR-SEC-06)."""
+    prose = "summarise the confidential merger plan"
+    for skill, script in ((prose, "x.py"), ("demo", prose), ("demo", "missing.py")):
+        outcome = trust_gate.run_script(
+            skill, script, [], cwd=gate.workspace, diagnostics=gate.diagnostics
+        )
+        assert isinstance(outcome, trust_gate.Denial)
+    messages = [record["message"] for record in denial_records(gate)]
+    assert len(messages) == 3
+    assert not any("merger" in message for message in messages)
+    assert "skill='demo' script='missing.py'" in messages[2]
+    assert f"<{len(prose)} characters, not shown>" in messages[0]
+    assert (gate.data / "debug.log").read_text() == ""

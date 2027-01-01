@@ -20,13 +20,26 @@ dist/
 *.dylib
 *.msi
 *.com
+*.pyd
+# The Linux and macOS executable has no suffix; folders of that name stay tracked.
+orchestrator
+!orchestrator/
 
 # Archives
 *.zip
 *.tar
 *.tar.gz
 *.tgz
+*.txz
+*.gz
+*.bz2
+*.xz
+*.zst
 *.7z
+*.rar
+*.whl
+*.jar
+*.pyz
 
 # Nuitka reports
 *.report.xml

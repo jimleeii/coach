@@ -188,7 +188,8 @@ def windows_module_path() -> str:
 def workspace_root(given: str) -> Path:
     """Canonical form of the workspace the caller named; it must be an existing folder."""
     root = Path(given).resolve(strict=True)
-    if not root.is_dir():
+    # An empty name would resolve to the working directory.
+    if not given or not root.is_dir():
         raise NotADirectoryError(given)
     return root
 
