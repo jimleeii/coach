@@ -5,6 +5,7 @@ Callers use ``locator.name()`` so that tests can replace a function.
 """
 
 import os
+import re
 import string
 import sys
 from pathlib import Path
@@ -188,8 +189,11 @@ def windows_module_path() -> str:
 
 def workspace_root(given: str) -> Path:
     """Canonical form of the workspace the caller named; it must be an existing folder."""
-    # Windows drops trailing dots and spaces, so such a name means the working directory.
-    if given not in (".", "..") and not given.strip("." + string.whitespace):
+    # Windows drops trailing dots and spaces, so such a part means the folder before it,
+    # and in first place the working directory.
+    blank = "." + string.whitespace
+    parts = re.split(r"[\\/]", given)
+    if not given or any(p not in ("", ".", "..") and not p.strip(blank) for p in parts):
         raise NotADirectoryError(given)
     root = Path(given).resolve(strict=True)
     if not root.is_dir():

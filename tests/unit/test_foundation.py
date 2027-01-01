@@ -109,3 +109,12 @@ def test_unpack_folder_ignores_the_environment(monkeypatch):
         monkeypatch.setenv(name, str(ROOT / "evil"))
     assert locator.unpack_root() == before
     assert before.parts[-2:] == ("orchestrator-runtime", "1")
+
+
+def test_output_that_is_not_utf8_is_read_in_the_fallback_encoding(tmp_path):
+    """One UTF-8 line and one code-page line, as a script and its child program may write."""
+    code = "import sys; sys.stdout.buffer.write(b'\\xc3\\xa9\\r\\n\\x82\\r\\n')"
+    argv = [sys.executable, "-I", "-S", "-c", code]
+    result = launcher.run(argv, timeout=30, cwd=tmp_path, fallback_encoding="cp437")
+    assert result.stdout == "\u00e9\n\u00e9\n"
+    assert launcher.run(argv, timeout=30, cwd=tmp_path).stdout == "\u00e9\n\ufffd\n"

@@ -42,9 +42,17 @@ class _Misplaced(_Refused):
 
 
 def authorize(
-    skill: str, script: str, *, diagnostics: Diagnostics, report_warnings: bool = True
+    skill: str,
+    script: str,
+    *,
+    diagnostics: Diagnostics,
+    report_warnings: bool = True,
+    required: Interpreter | None = None,
 ) -> Authorization | Denial:
-    """Decide whether ``script`` of ``skill`` may run. Any fault denies."""
+    """Decide whether ``script`` of ``skill`` may run. Any fault denies.
+
+    ``required`` limits the decision to scripts of that interpreter.
+    """
     try:
         _require_name(skill)
         _require_relative(script)
@@ -54,7 +62,10 @@ def authorize(
                 diagnostics.warn(_COMPONENT, warning)
         if locator.is_compiled():
             _require_unpacked_in_place()
-        return _resolve(skill, script, config)
+        decision = _resolve(skill, script, config)
+        if required is not None and decision.interpreter is not required:
+            raise _Refused("this mode does not run this script type")
+        return decision
     except _Misplaced as refusal:
         reason = str(refusal)
         diagnostics.warn(_COMPONENT, reason)
@@ -81,7 +92,13 @@ def run_script(
     try:
         argv = _command(decision, skill, script, args)
         overrides = _overrides(decision.interpreter)
-        launch = launcher.run(argv, timeout=timeout, cwd=cwd, overrides=overrides)
+        # Python helpers write UTF-8; Windows PowerShell writes the console's code page.
+        encoding = None
+        if decision.interpreter is Interpreter.WINDOWS_SHELL:
+            encoding = launcher.console_encoding()
+        launch = launcher.run(
+            argv, timeout=timeout, cwd=cwd, overrides=overrides, fallback_encoding=encoding
+        )
         return Completion(launch, timeout)
     except (OSError, ValueError) as error:
         reason = f"the script could not be started: {type(error).__name__}"
@@ -271,3 +288,5 @@ def _command(decision: Authorization, skill: str, script: str, args: Sequence[st
         case Interpreter.WINDOWS_SHELL:
             shell = [str(locator.windows_shell()), "-NoProfile", "-NonInteractive", "-File"]
             return [*shell, str(decision.path), *args]
+        case _:
+            raise ValueError("no command for this interpreter")

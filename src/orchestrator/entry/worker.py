@@ -35,12 +35,15 @@ def main(argv: Sequence[str]) -> int:
         process_tree.contain_current_process()
     except OSError as error:
         diagnostics.warn("worker", f"child processes may outlive a timeout: {error}")
-    decision = trust_gate.authorize(skill, script, diagnostics=diagnostics, report_warnings=False)
+    decision = trust_gate.authorize(
+        skill,
+        script,
+        diagnostics=diagnostics,
+        report_warnings=False,
+        required=Interpreter.PRODUCT_WORKER,
+    )
     if isinstance(decision, trust_gate.Denial):
         return _FAILED  # the gate has written the denial record
-    if decision.interpreter is not Interpreter.PRODUCT_WORKER:
-        print("denied: the worker runs Python helpers only", file=sys.stderr)
-        return _FAILED
     locator.remove_build_tool_variables()
     # The gate has verified a package skill, so its own modules may be imported.
     import_guard.allow(locator.package_root() / values.SKILLS_DIRECTORY / skill)

@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from orchestrator.foundation import launcher, locator
+from orchestrator.foundation import launcher, locator, values
 from orchestrator.foundation.diagnostics import Diagnostics
 from orchestrator.services import trust_config, trust_gate
 
@@ -162,3 +162,9 @@ def test_denial_record_shows_names_from_a_trusted_root(gate):
 def test_denial_record_uses_the_package_when_the_configuration_is_unreadable(gate):
     gate.trust("mode = ")
     assert "(skill='demo' script='x.py')" in denied_message(gate, "demo", "x.py")
+
+
+def test_interpreter_without_a_command_denies(gate, monkeypatch):
+    monkeypatch.setattr(values, "INTERPRETERS", {".rb": "not-yet-supported"})
+    gate.script("skills/demo/x.rb", "")
+    assert_denied(gate, monkeypatch, "x.rb")

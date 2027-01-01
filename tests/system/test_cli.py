@@ -201,7 +201,9 @@ def test_a_later_request_reads_no_more_directories(product, capfdbinary):
         active[0] = False
 
 
-@pytest.mark.parametrize("name", ["", " ", ". ", "...", " . . ", "\t"])
+@pytest.mark.parametrize(
+    "name", ["", " ", ". ", "...", " . . ", "\t", "./ ", "./...", ".\\. . .", "src/..."]
+)
 @pytest.mark.parametrize("operation", ["init", "request"])
 def test_blank_workspace_is_refused_and_writes_nothing(product, operation, name):
     completed = product.run(operation, "--workspace", name)
