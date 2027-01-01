@@ -3,8 +3,10 @@
 Argument lists only, never a shell, always a timeout, no execution-policy flag.
 """
 
+import codecs
 import os
 import subprocess
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -44,8 +46,11 @@ def run(
     timeout: float,
     cwd: Path,
     overrides: Mapping[str, str] | None = None,
+    fallback_encoding: str | None = None,
 ) -> LaunchResult:
     """Run ``argv`` to completion or kill its whole process tree at ``timeout``.
+
+    Output is read as UTF-8; a line that is not UTF-8 is read as ``fallback_encoding``.
 
     Raises OSError when the program cannot be started.
     """
@@ -91,8 +96,35 @@ def run(
         if drained:
             process.stdout.close()
             process.stderr.close()
-    return LaunchResult(process.returncode, _text(out), _text(err), timed_out)
+    out_text, err_text = (_text(data, fallback_encoding) for data in (out, err))
+    return LaunchResult(process.returncode, out_text, err_text, timed_out)
 
 
-def _text(data: bytes) -> str:
-    return data.decode("utf-8", errors="replace").replace("\r\n", "\n")
+def console_encoding() -> str:
+    """Windows: what a console program such as PowerShell writes to a pipe.
+
+    It is the code page of the console the child shares with us, or the system's OEM code
+    page when there is none.
+    """
+    if sys.platform == "win32":
+        import ctypes
+
+        name = f"cp{ctypes.windll.kernel32.GetConsoleOutputCP()}"
+        try:
+            return codecs.lookup(name).name
+        except LookupError:  # no console (code page 0), or one Python has no codec for
+            return "oem"
+    return "utf-8"
+
+
+def _text(data: bytes, fallback_encoding: str | None) -> str:
+    # Line by line: a script may mix its own code-page text with UTF-8 from other programs.
+    lines = (_line(line, fallback_encoding) for line in data.split(b"\n"))
+    return "\n".join(lines).replace("\r\n", "\n")
+
+
+def _line(data: bytes, fallback_encoding: str | None) -> str:
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode(fallback_encoding or "utf-8", errors="replace")

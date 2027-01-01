@@ -42,9 +42,17 @@ class _Misplaced(_Refused):
 
 
 def authorize(
-    skill: str, script: str, *, diagnostics: Diagnostics, report_warnings: bool = True
+    skill: str,
+    script: str,
+    *,
+    diagnostics: Diagnostics,
+    report_warnings: bool = True,
+    required: Interpreter | None = None,
 ) -> Authorization | Denial:
-    """Decide whether ``script`` of ``skill`` may run. Any fault denies."""
+    """Decide whether ``script`` of ``skill`` may run. Any fault denies.
+
+    ``required`` limits the decision to scripts of that interpreter.
+    """
     try:
         _require_name(skill)
         _require_relative(script)
@@ -54,7 +62,10 @@ def authorize(
                 diagnostics.warn(_COMPONENT, warning)
         if locator.is_compiled():
             _require_unpacked_in_place()
-        return _resolve(skill, script, config)
+        decision = _resolve(skill, script, config)
+        if required is not None and decision.interpreter is not required:
+            raise _Refused("this mode does not run this script type")
+        return decision
     except _Misplaced as refusal:
         reason = str(refusal)
         diagnostics.warn(_COMPONENT, reason)
@@ -81,7 +92,13 @@ def run_script(
     try:
         argv = _command(decision, skill, script, args)
         overrides = _overrides(decision.interpreter)
-        launch = launcher.run(argv, timeout=timeout, cwd=cwd, overrides=overrides)
+        # Python helpers write UTF-8; Windows PowerShell writes the console's code page.
+        encoding = None
+        if decision.interpreter is Interpreter.WINDOWS_SHELL:
+            encoding = launcher.console_encoding()
+        launch = launcher.run(
+            argv, timeout=timeout, cwd=cwd, overrides=overrides, fallback_encoding=encoding
+        )
         return Completion(launch, timeout)
     except (OSError, ValueError) as error:
         reason = f"the script could not be started: {type(error).__name__}"
@@ -89,9 +106,65 @@ def run_script(
 
 
 def _deny(skill: str, script: str, reason: str, diagnostics: Diagnostics) -> Denial:
+    shown_skill, shown_script = _loggable(skill, script)
+    diagnostics.denial(_COMPONENT, f"{reason} (skill={shown_skill} script={shown_script})")
     names = f"skill={skill[:_NAME_LIMIT]!r} script={script[:_NAME_LIMIT]!r}"
-    diagnostics.denial(_COMPONENT, f"{reason} ({names})")
+    diagnostics.debug(_COMPONENT, f"denied {names}")
     return Denial(reason)
+
+
+def _loggable(skill: str, script: str) -> tuple[str, str]:
+    """Each name as it may be logged: itself only if it names something that exists.
+
+    Anything else may be prompt text, so only its length is written (FR-SEC-05, FR-SEC-06).
+    Never raises: the denial record must be written whatever the names are.
+    """
+    shown_skill = f"<{len(skill)} characters, not shown>"
+    shown_script = f"<{len(script)} characters, not shown>"
+    try:
+        skill_directory = _existing_skill(skill)
+        if skill_directory is not None:
+            shown_skill = repr(skill)
+            relative = _existing_script(skill_directory, script)
+            if relative is not None:
+                shown_script = repr(relative)
+    except Exception:  # noqa: BLE001, S110 - a name that cannot be checked is not shown
+        pass
+    return shown_skill, shown_script
+
+
+def _existing_skill(skill: str) -> Path | None:
+    """The folder of the skill under the package or a trusted root."""
+    _require_name(skill)
+    roots = [locator.package_root()]
+    try:
+        roots += trust_config.load(os.environ).roots
+    except Exception:  # noqa: BLE001, S110 - without a usable configuration, the package only
+        pass
+    for root in roots:
+        skills_root = root / values.SKILLS_DIRECTORY
+        if _has_entry(skills_root, skill) and (skills_root / skill).is_dir():
+            return skills_root / skill
+    return None
+
+
+def _existing_script(skill_directory: Path, script: str) -> str | None:
+    """The plain relative path of a file that is inside the skill folder."""
+    _require_relative(script)
+    parts = PureWindowsPath(script).parts
+    target = skill_directory
+    for part in parts:
+        if not _has_entry(target, part):
+            return None
+        target /= part
+    if target.is_file() and locator.is_within(target.resolve(), skill_directory.resolve()):
+        return "/".join(parts)
+    return None
+
+
+def _has_entry(folder: Path, name: str) -> bool:
+    """Whether the folder lists exactly this name; a lookup would also accept variants."""
+    return folder.is_dir() and name in os.listdir(folder)
 
 
 def _require_name(skill: str) -> None:
@@ -215,3 +288,5 @@ def _command(decision: Authorization, skill: str, script: str, args: Sequence[st
         case Interpreter.WINDOWS_SHELL:
             shell = [str(locator.windows_shell()), "-NoProfile", "-NonInteractive", "-File"]
             return [*shell, str(decision.path), *args]
+        case _:
+            raise ValueError("no command for this interpreter")

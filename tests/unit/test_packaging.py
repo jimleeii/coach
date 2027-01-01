@@ -105,3 +105,5 @@ def test_the_manifest_compiled_in_covers_every_member(package, tmp_path):
     assert set(namespace["FILE_HASHES"]) == set(package.members())
     original = (ROOT / "src/orchestrator/foundation/package_manifest.py").read_text("utf-8")
     assert original.endswith("= None\n")  # the generated copy never reaches the tree
+    generated = (source / "foundation/package_manifest.py").read_text(encoding="utf-8")
+    assert generated.startswith(original)  # nothing else in the module is lost

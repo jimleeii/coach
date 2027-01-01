@@ -5,6 +5,8 @@ Callers use ``locator.name()`` so that tests can replace a function.
 """
 
 import os
+import re
+import string
 import sys
 from pathlib import Path
 
@@ -178,15 +180,23 @@ def windows_module_path() -> str:
     key = r"SOFTWARE\Microsoft\Windows\CurrentVersion"
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key) as handle:
         program_files, _ = winreg.QueryValueEx(handle, "ProgramFilesDir")
+    # The system folder first: with Program Files first, every start of PowerShell took 22 s
+    # longer on Windows ARM64, and a system command could be supplied from there.
     modules = (
-        Path(program_files) / "WindowsPowerShell" / "Modules",
         windows_shell().parent / "Modules",
+        Path(program_files) / "WindowsPowerShell" / "Modules",
     )
     return os.pathsep.join(str(folder) for folder in modules)
 
 
 def workspace_root(given: str) -> Path:
     """Canonical form of the workspace the caller named; it must be an existing folder."""
+    # Windows drops trailing dots and spaces, so such a part means the folder before it,
+    # and in first place the working directory.
+    blank = "." + string.whitespace
+    parts = re.split(r"[\\/]", given)
+    if not given or any(p not in ("", ".", "..") and not p.strip(blank) for p in parts):
+        raise NotADirectoryError(given)
     root = Path(given).resolve(strict=True)
     if not root.is_dir():
         raise NotADirectoryError(given)

@@ -226,7 +226,8 @@ def test_windows_shell_gets_the_system_module_path(product, monkeypatch):
     values = [value for key, value in seen.items() if key.upper() == "PSMODULEPATH"]
     assert len(values) == 1
     folders = [Path(part) for part in values[0].split(os.pathsep)]
-    assert folders
+    # First the system's own modules: a faster start on ARM64, and they cannot be shadowed.
+    assert folders[0] == locator.windows_shell().parent / "Modules"
     assert all(folder.is_absolute() for folder in folders)
     assert all("WindowsPowerShell" in folder.parts for folder in folders)
     assert not any(folder.is_relative_to(product.base) for folder in folders)
@@ -244,3 +245,29 @@ def test_unknown_account_is_an_os_error(monkeypatch):
     monkeypatch.setattr(sys, "platform", "linux")
     with pytest.raises(OSError):
         _REAL_USER_DATA_DIR()
+
+
+# PowerShell output and worker refusals ---------------------------------------
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows shell only")
+def test_powershell_output_in_the_console_code_page_is_decoded(product):
+    from orchestrator.foundation.diagnostics import Diagnostics
+    from orchestrator.services import trust_gate
+
+    product.script("skills/demo/e.ps1", "Write-Output ([string][char]0x00E9)\n")
+    product.trust('mode = "strict"')
+    outcome = trust_gate.run_script(
+        "demo", "e.ps1", [], cwd=product.workspace, diagnostics=Diagnostics(None)
+    )
+    assert outcome.launch.stdout == "\u00e9\n"
+
+
+def test_worker_refusal_of_a_non_python_script_is_recorded(product):
+    product.script("skills/demo/x.ps1", "Write-Output 'ran'\n")
+    product.trust('mode = "strict"')
+    completed = product.worker("demo", "x.ps1")
+    assert completed.returncode == 1
+    assert "ran" not in completed.stdout
+    log = (product.data / "diagnostics.log").read_text(encoding="utf-8")
+    assert log.count('"denial"') == 1
