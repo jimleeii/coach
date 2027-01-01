@@ -46,3 +46,6 @@ orchestrator
 *.report.html
 compilation-report.xml
 nuitka-crash-report.xml
+
+# Local Claude Code files
+.claude/
