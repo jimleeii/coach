@@ -101,6 +101,9 @@ def _execute(argv: list[str]) -> Result:
 
 def _perform(invocation: Invocation, diagnostics: Diagnostics) -> Result:
     operation = invocation.operation
+    # A name added to _OPERATIONS needs its own handling here, never a silent success.
+    if operation not in ("init", "request"):
+        raise NotImplementedError(f"no handling for operation '{operation}'")
     # Every plan phase initializes before anything could be persisted (FR-SEC-06).
     try:
         initializer.initialize(invocation.workspace, diagnostics=diagnostics)

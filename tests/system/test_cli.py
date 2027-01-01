@@ -130,6 +130,15 @@ def test_a_crash_still_gives_one_document(product, monkeypatch, capfdbinary):
     assert "secret detail" not in json.dumps(result)
 
 
+def test_an_operation_without_handling_fails_and_writes_nothing(product, monkeypatch, capfdbinary):
+    monkeypatch.setattr(gateway, "_OPERATIONS", (*gateway._OPERATIONS, "added"))
+    status = gateway.main(["added", "--workspace", str(product.workspace)])
+    result = json.loads(capfdbinary.readouterr().out)
+    assert status == ExitStatus.REQUEST_FAILURE
+    assert [e["code"] for e in result["errors"]] == ["internal_error"]
+    assert list(product.workspace.iterdir()) == []
+
+
 def test_schema_and_code_agree():
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     properties = schema["properties"]
@@ -201,8 +210,15 @@ def test_a_later_request_reads_no_more_directories(product, capfdbinary):
         active[0] = False
 
 
+_ON_A_DRIVE = [
+    pytest.param(name, marks=pytest.mark.skipif(sys.platform != "win32", reason="drive letters"))
+    for name in ("C:...", "C: ", "C:. ")
+]
+
+
 @pytest.mark.parametrize(
-    "name", ["", " ", ". ", "...", " . . ", "\t", "./ ", "./...", ".\\. . .", "src/..."]
+    "name",
+    ["", " ", ". ", "...", " . . ", "\t", "./ ", "./...", ".\\. . .", "src/...", *_ON_A_DRIVE],
 )
 @pytest.mark.parametrize("operation", ["init", "request"])
 def test_blank_workspace_is_refused_and_writes_nothing(product, operation, name):
