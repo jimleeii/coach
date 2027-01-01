@@ -15,12 +15,18 @@ LAUNCHER = "src/orchestrator/foundation/launcher.py"
 
 SUBPROCESS_CHECKED = frozenset({"run", "call", "check_call", "check_output"})
 WAIT_METHODS = frozenset({"communicate", "wait"})
-PROCESS_MODULES = frozenset({"subprocess", "multiprocessing", "_winapi", "_posixsubprocess"})
+PROCESS_MODULES = frozenset({"subprocess", "multiprocessing", "pty", "_winapi", "_posixsubprocess"})
+OS_MODULES = frozenset({"os", "posix", "nt"})
+LAUNCHER_MODULE = "orchestrator.foundation.launcher"
+LAUNCH_RUN = f"{LAUNCHER_MODULE}.run"
+TRUST_GATE = "src/orchestrator/services/trust_gate.py"
 POWERSHELL_PATTERNS = (re.compile(r"-executionpolicy", re.IGNORECASE), re.compile(r"\bBypass\b"))
 
 
 def _is_forbidden_os_name(name: str) -> bool:
-    return name in {"system", "popen", "startfile"} or name.startswith(("spawn", "exec"))
+    return name in {"system", "popen", "startfile", "fork", "forkpty"} or name.startswith(
+        ("spawn", "posix_spawn", "exec")
+    )
 
 
 def _is_forbidden_module(name: str) -> bool:
@@ -33,7 +39,15 @@ def _is_forbidden_module(name: str) -> bool:
     )
 
 
-def _aliases(tree: ast.AST) -> dict[str, str]:
+def _module_of(node: ast.ImportFrom, relpath: str) -> str:
+    """The absolute module an ``from ... import`` names."""
+    if not node.level:
+        return node.module or ""
+    parts = relpath.removeprefix("src/").removesuffix(".py").split("/")[: -node.level]
+    return ".".join([*parts, node.module] if node.module else parts)
+
+
+def _aliases(tree: ast.AST, relpath: str) -> dict[str, str]:
     """Local name to imported dotted name, for every import in the module."""
     names: dict[str, str] = {}
     for node in ast.walk(tree):
@@ -44,9 +58,10 @@ def _aliases(tree: ast.AST) -> dict[str, str]:
                 else:
                     top = alias.name.split(".")[0]
                     names[top] = top
-        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+        elif isinstance(node, ast.ImportFrom):
+            module = _module_of(node, relpath)
             for alias in node.names:
-                names[alias.asname or alias.name] = f"{node.module}.{alias.name}"
+                names[alias.asname or alias.name] = f"{module}.{alias.name}"
     return names
 
 
@@ -60,8 +75,32 @@ def _dotted_name(node: ast.expr, aliases: dict[str, str]) -> str | None:
     return None
 
 
-def _has_keyword(call: ast.Call, name: str) -> bool:
-    return any(kw.arg == name for kw in call.keywords)
+def _is_bounded(call: ast.Call) -> bool:
+    """A ``timeout=`` that is not literally None."""
+    return any(
+        kw.arg == "timeout" and not (isinstance(kw.value, ast.Constant) and kw.value.value is None)
+        for kw in call.keywords
+    )
+
+
+def _is_getattr(node: ast.AST) -> bool:
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "getattr"
+        and len(node.args) >= 2
+    )
+
+
+def _attribute_owners(tree: ast.AST) -> set[int]:
+    """Nodes that are only read through: ``x`` in ``x.name`` and ``getattr(x, ...)``."""
+    owners: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute):
+            owners.add(id(node.value))
+        elif _is_getattr(node):
+            owners.add(id(node.args[0]))
+    return owners
 
 
 def scan_source(source: str, relpath: str) -> list[str]:
@@ -77,8 +116,36 @@ def scan_source(source: str, relpath: str) -> list[str]:
     def report(node: ast.AST, message: str) -> None:
         problems.append(f"{relpath}:{getattr(node, 'lineno', 0)}: {message}")
 
-    aliases = _aliases(tree)
+    aliases = _aliases(tree, relpath)
+    owners = _attribute_owners(tree)
+
+    def check_launch_reference(node: ast.AST, dotted: str) -> None:
+        if dotted == LAUNCH_RUN and relpath != TRUST_GATE:
+            report(node, "launcher.run outside the trust gate")
+
     for node in ast.walk(tree):
+        if isinstance(node, ast.Name | ast.Attribute):
+            dotted = _dotted_name(node, aliases) or ""
+            check_launch_reference(node, dotted)
+            if dotted == "importlib.import_module":
+                report(node, "importlib.import_module is forbidden")
+            if dotted in OS_MODULES | {LAUNCHER_MODULE} and id(node) not in owners:
+                if isinstance(node.ctx, ast.Load):
+                    report(node, f"{dotted} used as a value")
+        if isinstance(node, ast.Name) and node.id == "__import__":
+            report(node, "__import__ is forbidden")
+
+        if _is_getattr(node):
+            target = _dotted_name(node.args[0], aliases)
+            if target in OS_MODULES | {LAUNCHER_MODULE}:
+                wanted = node.args[1]
+                if not isinstance(wanted, ast.Constant):
+                    report(node, f"getattr on {target} with a computed name")
+                elif target in OS_MODULES and _is_forbidden_os_name(str(wanted.value)):
+                    report(node, f"{target}.{wanted.value} is forbidden")
+                else:
+                    check_launch_reference(node, f"{target}.{wanted.value}")
+
         if isinstance(node, ast.Call):
             for kw in node.keywords:
                 if kw.arg == "shell" and not (
@@ -88,16 +155,18 @@ def scan_source(source: str, relpath: str) -> list[str]:
             func = node.func
             owner, _, name = (_dotted_name(func, aliases) or "").rpartition(".")
             if owner == "subprocess" and name in SUBPROCESS_CHECKED:
-                if not _has_keyword(node, "timeout"):
+                if not _is_bounded(node):
                     report(node, f"subprocess.{name} without timeout=")
+            if f"{owner}.{name}" == LAUNCH_RUN and not _is_bounded(node):
+                report(node, "launcher.run without timeout=")
             if is_launcher and isinstance(func, ast.Attribute) and func.attr in WAIT_METHODS:
-                if not _has_keyword(node, "timeout"):
+                if not _is_bounded(node):
                     report(node, f"launcher {func.attr} without timeout=")
 
         elif isinstance(node, ast.Attribute):
             owner, _, name = (_dotted_name(node, aliases) or "").rpartition(".")
-            if owner == "os" and _is_forbidden_os_name(name):
-                report(node, f"os.{name} is forbidden")
+            if owner in OS_MODULES and _is_forbidden_os_name(name):
+                report(node, f"{owner}.{name} is forbidden")
             if owner == "asyncio" and name.startswith("create_subprocess") and not is_launcher:
                 report(node, f"asyncio.{name} outside the launcher module")
             if owner == "subprocess" and name == "Popen" and not is_launcher:
@@ -109,17 +178,21 @@ def scan_source(source: str, relpath: str) -> list[str]:
                     report(node, f"{alias.name} imported outside the launcher module")
 
         elif isinstance(node, ast.ImportFrom):
+            module = _module_of(node, relpath)
             for alias in node.names:
-                full = f"{node.module}.{alias.name}"
-                if node.module == "os" and _is_forbidden_os_name(alias.name):
-                    report(node, f"os.{alias.name} is forbidden")
+                full = f"{module}.{alias.name}"
+                check_launch_reference(node, full)
+                if module in OS_MODULES and (
+                    alias.name == "*" or _is_forbidden_os_name(alias.name)
+                ):
+                    report(node, f"{full} is forbidden")
                 if is_launcher:
                     continue
                 if full == "subprocess.Popen":
                     report(node, "subprocess.Popen outside the launcher module")
                 elif full.startswith("asyncio.create_subprocess"):
                     report(node, f"{full} outside the launcher module")
-                elif _is_forbidden_module(node.module or "") or _is_forbidden_module(full):
+                elif _is_forbidden_module(module) or _is_forbidden_module(full):
                     report(node, f"{full} imported outside the launcher module")
 
         elif isinstance(node, ast.Constant) and isinstance(node.value, str):
@@ -214,6 +287,68 @@ def _scanned_files() -> Iterator[Path]:
             LAUNCHER,
             "subprocess.run without timeout",
         ),
+        # Unbounded launches
+        (
+            "import subprocess\nsubprocess.run(['x'], timeout=None)\n",
+            LAUNCHER,
+            "subprocess.run without timeout",
+        ),
+        (
+            "import subprocess\np = subprocess.Popen(['x'])\np.communicate(timeout=None)\n",
+            LAUNCHER,
+            "communicate without timeout",
+        ),
+        (
+            "from orchestrator.foundation import launcher\n"
+            "launcher.run(['x'], timeout=None, cwd=c)\n",
+            "src/orchestrator/services/trust_gate.py",
+            "launcher.run without timeout",
+        ),
+        # Only the trust gate (C-13) launches helper scripts
+        (
+            "from orchestrator.foundation import launcher\nlauncher.run(['x'], timeout=5)\n",
+            "src/orchestrator/services/a.py",
+            "outside the trust gate",
+        ),
+        (
+            "from orchestrator.foundation.launcher import run\n",
+            "src/orchestrator/services/a.py",
+            "outside the trust gate",
+        ),
+        (
+            "from ..foundation import launcher as go\ngo.run(['x'], timeout=5)\n",
+            "src/orchestrator/services/a.py",
+            "outside the trust gate",
+        ),
+        (
+            "import orchestrator.foundation.launcher\n"
+            "orchestrator.foundation.launcher.run(['x'], timeout=5)\n",
+            "src/orchestrator/services/a.py",
+            "outside the trust gate",
+        ),
+        # Other ways to start a process
+        ("import os\nos.posix_spawn('x', ['x'], {})\n", "src/orchestrator/a.py", "os.posix_spawn"),
+        ("from os import posix_spawnp\n", "src/orchestrator/a.py", "os.posix_spawnp"),
+        ("import os\nos.fork()\n", "src/orchestrator/a.py", "os.fork"),
+        ("import os\nos.forkpty()\n", "src/orchestrator/a.py", "os.forkpty"),
+        ("import posix\nposix.system('x')\n", "src/orchestrator/a.py", "posix.system"),
+        ("import pty\npty.spawn('x')\n", "src/orchestrator/a.py", "pty imported outside"),
+        ("from os import *\n", "src/orchestrator/a.py", "os.*"),
+        # Indirect access
+        ("__import__('os').system('x')\n", "src/orchestrator/a.py", "__import__"),
+        (
+            "import importlib\nimportlib.import_module('subprocess')\n",
+            "src/orchestrator/a.py",
+            "import_module",
+        ),
+        (
+            "from importlib import import_module as load\nload(name)\n",
+            "src/orchestrator/a.py",
+            "import_module",
+        ),
+        ("import os\ngetattr(os, 'system')('x')\n", "src/orchestrator/a.py", "os.system"),
+        ("import os\ngetattr(os, name)('x')\n", "src/orchestrator/a.py", "getattr"),
+        ("import os\nf = os\nf.system('x')\n", "src/orchestrator/a.py", "os used as a value"),
     ],
 )
 def test_seeded_bad_source_is_flagged(source: str, relpath: str, expected: str) -> None:
@@ -235,6 +370,16 @@ def test_seeded_bad_source_is_flagged(source: str, relpath: str, expected: str) 
             LAUNCHER,
         ),
         ("import subprocess\nsubprocess.Popen(['x'])\n", LAUNCHER),
+        (
+            "from orchestrator.foundation import launcher\n"
+            "launcher.run(['x'], timeout=5, cwd=c)\nlauncher.console_encoding()\n",
+            "src/orchestrator/services/trust_gate.py",
+        ),
+        (
+            "from orchestrator.foundation import launcher\nlauncher.clean_environment({})\n",
+            "src/orchestrator/services/a.py",
+        ),
+        ("import os\ngetattr(os, 'O_BINARY', 0)\nos.environ.get('A')\n", "src/orchestrator/a.py"),
     ],
 )
 def test_seeded_good_source_passes(source: str, relpath: str) -> None:

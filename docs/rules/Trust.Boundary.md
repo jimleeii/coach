@@ -111,15 +111,56 @@ MODES = ("strict", "strict-no-symlinks")
 def data_dir() -> Path:
     """Per-user data area, found through the operating system, not HOME or LOCALAPPDATA."""
     if sys.platform == "win32":
-        buf = ctypes.create_unicode_buffer(260)
-        if ctypes.windll.shell32.SHGetFolderPathW(None, 0x001C, None, 0, buf) != 0:
-            raise OSError("cannot find the local application data folder")
-        return Path(buf.value) / "Orchestrator"
+        return windows_local_app_data() / "Orchestrator"
     import pwd
     home = Path(pwd.getpwuid(os.getuid()).pw_dir)
     if sys.platform == "darwin":
         return home / "Library" / "Application Support" / "Orchestrator"
     return home / ".local" / "share" / "orchestrator"
+
+
+def windows_local_app_data() -> Path:
+    """Registry value, expanded with the profile folder of the user's token.
+
+    The shell's known-folder calls expand %USERPROFILE% from the environment.
+    """
+    import winreg
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    userenv = ctypes.WinDLL("userenv", use_last_error=True)
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    advapi32.OpenProcessToken.argtypes = [
+        wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)
+    ]
+    userenv.GetUserProfileDirectoryW.argtypes = [
+        wintypes.HANDLE, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)
+    ]
+
+    token = wintypes.HANDLE()
+    if not advapi32.OpenProcessToken(kernel32.GetCurrentProcess(), 0x0008, ctypes.byref(token)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        size = wintypes.DWORD(32768)
+        profile = ctypes.create_unicode_buffer(size.value)
+        if not userenv.GetUserProfileDirectoryW(token, profile, ctypes.byref(size)):
+            raise ctypes.WinError(ctypes.get_last_error())
+    finally:
+        kernel32.CloseHandle(token)
+
+    key = r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as handle:
+            value = winreg.QueryValueEx(handle, "Local AppData")[0]
+    except FileNotFoundError:
+        return Path(profile.value) / "AppData" / "Local"
+    if value.lower().startswith("%userprofile%"):
+        value = profile.value + value[len("%userprofile%"):]
+    if "%" in value or not Path(value).is_absolute():
+        raise OSError(f"cannot find the local application data folder: {value}")
+    return Path(value)
 
 
 def load_trust() -> tuple[str, list[Path]]:
@@ -238,7 +279,7 @@ function Test-ScriptPath {
 
 ### Trust file
 
-`trust.toml` in the per-user data area: `%LOCALAPPDATA%\Orchestrator` on Windows, `~/.local/share/orchestrator` on Linux, `~/Library/Application Support/Orchestrator` on macOS.
+`trust.toml` in the per-user data area: `%LOCALAPPDATA%\Orchestrator` on Windows, `~/.local/share/orchestrator` on Linux, `~/Library/Application Support/Orchestrator` on macOS. Find it through the operating system as the Python pattern does, never through `LOCALAPPDATA`, `USERPROFILE` or `HOME`.
 
 ```toml
 mode = "strict"          # or "strict-no-symlinks"
