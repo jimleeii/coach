@@ -42,6 +42,20 @@ This policy applies to every skill script and orchestration helper script, whate
 
 Where the client cannot run the validation below as code, check the resolved path against the allowlist before running the script, and do not run it if the path cannot be resolved. That check is advisory, not enforced, so say so when reporting it.
 
+### Reporting failure from a PowerShell script
+
+**A PowerShell helper must pass on a native program's failure itself.** After a native call, check `$LASTEXITCODE`, or end the script with `exit $LASTEXITCODE`. Otherwise the request reports success, even if the script's last line is `cmd /c exit 7`.
+
+```powershell
+git fetch --quiet
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }   # without this line a failed fetch reports success
+
+git merge --ff-only origin/main
+exit $LASTEXITCODE                                # after the last call, pass its result on
+```
+
+An error that PowerShell displays, for example from `throw`, `Write-Error` or an unknown command, needs nothing extra: the request reports failure. Catch or silence an error that the script means to pass over.
+
 ## Threat model
 
 - **Scenario 1**: Malicious or corrupted script path injection via user input or external source
@@ -116,7 +130,7 @@ def load_trust() -> tuple[str, list[Path]]:
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('mode = "strict"\nroots = []\n', encoding="utf-8")
-    config = tomllib.loads(path.read_text(encoding="utf-8"))
+    config = tomllib.loads(path.read_text(encoding="utf-8-sig"))  # a BOM is accepted
     roots = config.get("roots", [])
     if set(config) - {"mode", "roots"} or not isinstance(roots, list) \
             or not all(isinstance(r, str) and Path(r).is_absolute() for r in roots):
@@ -226,7 +240,7 @@ mode = "strict"          # or "strict-no-symlinks"
 roots = []               # absolute paths, in addition to the package root
 ```
 
-If the file is absent, create it with this content. If it cannot be read, is not valid TOML, has an unknown key, or has a root that is not an absolute path, run no script and name the file. Ignore a root that does not exist. A missing, empty or unknown `mode` means `strict-no-symlinks`.
+If the file is absent, create it with this content. A leading UTF-8 byte order mark is accepted. If it cannot be read, is not valid TOML, has an unknown key, or has a root that is not an absolute path, run no script and name the file. Ignore a root that does not exist. A missing, empty or unknown `mode` means `strict-no-symlinks`.
 
 ### Environment variables
 

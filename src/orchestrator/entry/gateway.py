@@ -10,8 +10,9 @@ from pathlib import Path
 
 from orchestrator.entry import worker
 from orchestrator.entry.result import Error, ErrorCode, Result, ScriptOutput, Status
-from orchestrator.foundation import locator, values
+from orchestrator.foundation import locator, powershell_errors, values
 from orchestrator.foundation.diagnostics import Diagnostics
+from orchestrator.foundation.values import Interpreter
 from orchestrator.services import initializer, trust_gate
 
 _COMPONENT = "gateway"
@@ -129,13 +130,28 @@ def _perform(invocation: Invocation, diagnostics: Diagnostics) -> Result:
         return _failed(operation, ErrorCode.SCRIPT_TIMEOUT, message)
     diagnostics.debug(_COMPONENT, json.dumps([launch.stdout, launch.stderr]))
     output = ScriptOutput(invocation.skill, invocation.script, launch.exit_code, launch.stdout)
-    if launch.exit_code == 0:
+    message = _script_failure(outcome)
+    if message is None:
         return Result(operation, outputs=(output,))
-    # The last error line names a missing module; it is returned, not logged.
-    detail = launch.stderr.strip().rsplit("\n", 1)[-1]
-    message = f"the script exited with {launch.exit_code}" + (f": {detail}" if detail else "")
     error = Error(ErrorCode.SCRIPT_FAILED, message)
     return Result(operation, Status.FAILURE, (output,), (error,))
+
+
+def _script_failure(outcome: trust_gate.Completion) -> str | None:
+    """Why a finished script failed, or None. The text is returned, not logged."""
+    launch = outcome.launch
+    reported = None
+    if outcome.interpreter is Interpreter.WINDOWS_SHELL:
+        # A successful script may redirect a program's warnings, which is not its failure.
+        ignore = launch.exit_code == 0
+        reported = powershell_errors.reported_error(launch.stderr, ignore_native=ignore)
+    if launch.exit_code == 0:
+        return None if reported is None else f"the script reported an error: {reported.message}"
+    # The last error line names a missing module; PowerShell's ends with an error record.
+    detail = launch.stderr.strip().rsplit("\n", 1)[-1]
+    if reported is not None and reported.ends_output:
+        detail = reported.message
+    return f"the script exited with {launch.exit_code}" + (f": {detail}" if detail else "")
 
 
 def _failed(

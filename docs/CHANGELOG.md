@@ -12,6 +12,8 @@ This file keeps the drafting history of the two documents in this folder. Neithe
 
 ## v2.0 (approved 2026-12-31)
 
+- Correction (2026-12-31): SAD section 7.3 now states when a script run is a failure, including PowerShell error records with exit code 0; SAD section 8.3 and rules/Trust.Boundary accept a UTF-8 byte order mark in `trust.toml`. Owner decision: a native program's exit code that a PowerShell script does not pass on is an accepted limitation; rules/Trust.Boundary and README tell script authors how to pass it on. No requirement added or removed.
+
 - Owner decision (2026-12-31): approved R0-Decisions D1 to D6. SAD: trusted roots come from a per-user `trust.toml`, never the environment; source layout; `ORCHESTRATOR_DEBUG`; R0 commands, result fields and exit statuses; D-A-26. rules/Trust.Boundary changed to match. No requirement added or removed.
 
 - Owner decision (2026-12-31): Nuitka is the builder; a code-signing certificate is optional; the product is also built for macOS and for ARM64, taken as Windows, Linux and macOS on x64 and ARM64. Changed FR-PKG-08, NFR-MNT-04, NFR-POR-04, D-7, RK-3 and the SAD. The owner approved PRD-SRS and SAD-SDD.
