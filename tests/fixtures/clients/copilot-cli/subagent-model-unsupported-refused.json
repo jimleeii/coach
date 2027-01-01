@@ -1,0 +1,67 @@
+{
+  "client": "copilot-cli",
+  "clientVersion": "1.0.130-23",
+  "recorded": "2026-12-31",
+  "sanitized": true,
+  "events": [
+    {
+      "type": "tool.execution_start",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-16>",
+        "toolName": "task",
+        "arguments": {
+          "description": "Probe marker context",
+          "prompt": "Do not use any tools. Report: (1) every MARK- string in your context or NONE, (2) the names of all tools available to you.",
+          "agent_type": "probe-gh",
+          "name": "probe-gh",
+          "mode": "sync"
+        }
+      }
+    },
+    {
+      "type": "subagent.started",
+      "fromSubagent": true,
+      "data": {
+        "toolCallId": "<ID-16>",
+        "agentName": "probe-gh",
+        "agentType": "probe-gh",
+        "executionMode": "sync",
+        "model": "claude-haiku-4.5",
+        "modelSelectionSource": "agent_definition_default"
+      }
+    },
+    {
+      "type": "subagent.selected",
+      "fromSubagent": true,
+      "data": {
+        "agentName": "probe-gh",
+        "tools": [
+          "view"
+        ]
+      }
+    },
+    {
+      "type": "subagent.failed",
+      "fromSubagent": true,
+      "data": {
+        "toolCallId": "<ID-16>",
+        "agentName": "probe-gh",
+        "error": "400 The requested model is not supported.",
+        "model": "claude-haiku-4.5"
+      }
+    },
+    {
+      "type": "tool.execution_complete",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-16>",
+        "success": false,
+        "error": {
+          "message": "400 The requested model is not supported.",
+          "code": "failure"
+        }
+      }
+    }
+  ]
+}

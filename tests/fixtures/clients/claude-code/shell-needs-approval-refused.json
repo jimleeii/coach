@@ -1,0 +1,59 @@
+{
+  "client": "claude-code",
+  "clientVersion": "2.1.356",
+  "recorded": "2026-12-31",
+  "sanitized": true,
+  "events": [
+    {
+      "type": "assistant",
+      "fromSubagent": false,
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "<ID-8>",
+          "name": "Bash",
+          "input": {
+            "command": "python t26/stub.py < t26/doc.json",
+            "description": "Run stub.py with doc.json as stdin"
+          }
+        }
+      ]
+    },
+    {
+      "type": "system",
+      "subtype": "permission_denied",
+      "tool_name": "Bash",
+      "tool_use_id": "<ID-8>",
+      "decision_reason_type": "other",
+      "decision_reason": "This command requires approval",
+      "message": "This command requires approval"
+    },
+    {
+      "type": "user",
+      "fromSubagent": false,
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "<ID-8>",
+          "is_error": true,
+          "content": "This command requires approval"
+        }
+      ]
+    },
+    {
+      "type": "result",
+      "subtype": "success",
+      "is_error": false,
+      "permission_denials": [
+        {
+          "tool_name": "Bash",
+          "tool_use_id": "<ID-8>",
+          "tool_input": {
+            "command": "python t26/stub.py < t26/doc.json",
+            "description": "Run stub.py with doc.json as stdin"
+          }
+        }
+      ]
+    }
+  ]
+}

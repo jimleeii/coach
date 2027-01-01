@@ -1,0 +1,42 @@
+{
+  "client": "claude-code",
+  "clientVersion": "2.1.356",
+  "recorded": "2026-12-31",
+  "sanitized": true,
+  "events": [
+    {
+      "type": "assistant",
+      "fromSubagent": false,
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "<ID-7>",
+          "name": "Agent",
+          "input": {
+            "description": "Say hi via Explore agent",
+            "subagent_type": "Explore",
+            "prompt": "say hi"
+          }
+        }
+      ]
+    },
+    {
+      "type": "user",
+      "fromSubagent": false,
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "<ID-7>",
+          "is_error": true,
+          "content": "Agent type 'Explore' has been denied by permission rule 'Agent(Explore)' from cliArg."
+        }
+      ]
+    },
+    {
+      "type": "result",
+      "subtype": "success",
+      "is_error": false,
+      "permission_denials": []
+    }
+  ]
+}

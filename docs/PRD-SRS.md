@@ -462,7 +462,7 @@ The owner confirmed these requirements and those of section 6.8 on 2026-12-31 (A
 | ID | Requirement | Pri | Source | Acceptance criterion |
 |---|---|---|---|---|
 | NFR-PRV-01 | Before the runtime writes a prompt, handoff, transcript or debug record, it MUST mask the known secret shapes of A-39. This is a fixed short list, not a redaction engine (PNG-5). Entries the agent writes itself are covered by policy guidance only | P1 | Owner request (2026-12-29); A-40; A-39 | A planted secret of each listed shape is masked in every runtime-written artifact |
-| NFR-PRV-02 | The curated log store and the diagnostics location MUST be readable and writable only by the current user and the operating system's administrators. The system adds no encryption of its own, and the documentation MUST say that protection at rest relies on disk encryption. A failure to restrict access MUST warn | P1 | Owner request (2026-12-29); A-40 | After initialization on Windows, Linux and macOS no other ordinary user has access; a forced failure warns |
+| NFR-PRV-02 | The curated log store and the diagnostics location MUST be readable and writable only by the current user and the operating system's administrators; on Windows the operating system's `SYSTEM` account also keeps access. The system adds no encryption of its own, and the documentation MUST say that protection at rest relies on disk encryption. A failure to restrict access MUST warn | P1 | Owner request (2026-12-29); A-40 | After initialization on Windows, Linux and macOS no other ordinary user has access; a forced failure warns |
 | NFR-PRV-03 | Curated logs MUST have a default retention window of 12 months that the owner can change or switch off. This replaces the no-window answer of A-Q8 for curated logs | P2 | Owner request (2026-12-29); A-40 | With default configuration, a prune removes a log older than 12 months and keeps a newer one |
 | NFR-PRV-04 | The documentation MUST list every kind of data that leaves the machine, its destination and what triggers it | P2 | Owner request (2026-12-29); A-40 | A release check compares the list with the network calls of the code; an unlisted destination fails |
 
@@ -541,6 +541,7 @@ The owner confirmed these requirements and those of section 6.8 on 2026-12-31 (A
 | D-6 | Vendors' model-list web APIs, called directly over HTTPS with the Python standard library; no vendor SDK. Optional: needed only by an explicit refresh (owner decision, 2026-12-31) | FR-MDL-04, FR-MDL-05 | 02 F-30 |
 | D-7 | Hosted CI with Windows, Linux and macOS runners on x64 and ARM64, or a machine of the owner's for a target no runner covers (availability not yet checked) | NFR-MNT-04 | 02 F-18 |
 | D-8 | A native-executable builder for Python, run on each target platform | FR-PKG-08 | 02 F-34 |
+| D-9 | On Linux, the system CA certificates (the `ca-certificates` package or its equivalent); the product ships no certificate bundle | FR-MDL-05 | R1 decision D31 |
 
 ### 7.4 Risks
 

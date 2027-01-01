@@ -1,0 +1,42 @@
+{
+  "client": "claude-code",
+  "clientVersion": "2.1.356",
+  "recorded": "2026-12-31",
+  "sanitized": true,
+  "events": [
+    {
+      "type": "assistant",
+      "fromSubagent": false,
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "<ID-9>",
+          "name": "Agent",
+          "input": {
+            "subagent_type": "probe-reader",
+            "description": "Probe reader greeting check",
+            "prompt": "say hi"
+          }
+        }
+      ]
+    },
+    {
+      "type": "user",
+      "fromSubagent": false,
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "<ID-9>",
+          "is_error": true,
+          "content": "Agent type 'probe-reader' not found. Available agents: claude, Explore, general-purpose, Plan, statusline-setup, web-fetch"
+        }
+      ]
+    },
+    {
+      "type": "result",
+      "subtype": "success",
+      "is_error": false,
+      "permission_denials": []
+    }
+  ]
+}

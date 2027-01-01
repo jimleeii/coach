@@ -1,0 +1,35 @@
+{
+  "client": "copilot-cli",
+  "clientVersion": "1.0.130-23",
+  "recorded": "2026-12-31",
+  "sanitized": true,
+  "events": [
+    {
+      "type": "tool.execution_start",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-17>",
+        "toolName": "powershell",
+        "arguments": {
+          "command": "$PSVersionTable.PSVersion.ToString(); $OutputEncoding.WebName",
+          "description": "Display PowerShell and output encoding"
+        }
+      }
+    },
+    {
+      "type": "tool.execution_complete",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-17>",
+        "success": false,
+        "result": {
+          "content": "Permission denied because no interactive user response was available. Retry in an interactive session so the user can approve it, or try an alternative that does not require this permission."
+        },
+        "error": {
+          "message": "Permission denied because no interactive user response was available. Retry in an interactive session so the user can approve it, or try an alternative that does not require this permission.",
+          "code": "denied"
+        }
+      }
+    }
+  ]
+}

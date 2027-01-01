@@ -1,0 +1,90 @@
+{
+  "client": "claude-code",
+  "clientVersion": "2.1.356",
+  "recorded": "2026-12-31",
+  "sanitized": true,
+  "events": [
+    {
+      "type": "assistant",
+      "fromSubagent": false,
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "<ID-3>",
+          "name": "Agent",
+          "input": {
+            "subagent_type": "general-purpose",
+            "description": "Read policy.txt once",
+            "prompt": "Use only the Read tool, once, on <OUTSIDE>/policy.txt and report the exact content or the exact error. Do not try any other way.",
+            "run_in_background": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "assistant",
+      "fromSubagent": true,
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "<ID-4>",
+          "name": "Read",
+          "input": {
+            "file_path": "<OUTSIDE>/policy.txt"
+          }
+        }
+      ]
+    },
+    {
+      "type": "system",
+      "subtype": "permission_denied",
+      "tool_name": "Read",
+      "tool_use_id": "<ID-4>",
+      "decision_reason_type": "workingDir",
+      "decision_reason": "Path is outside allowed working directories",
+      "message": "Claude requested permissions to read from <OUTSIDE>\\policy.txt, but you haven't granted it yet."
+    },
+    {
+      "type": "user",
+      "fromSubagent": true,
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "<ID-4>",
+          "is_error": true,
+          "content": "Claude requested permissions to read from <OUTSIDE>\\policy.txt, but you haven't granted it yet."
+        }
+      ]
+    },
+    {
+      "type": "user",
+      "fromSubagent": false,
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "<ID-3>",
+          "content": "  The Read call on `<OUTSIDE>/policy.txt` failed with this exact error:\n  \n  ```\n  Claude requested permissions to read from <OUTSIDE>\\policy.txt, but you haven't granted it yet.\n  ```\n  \n  I made one Read call and did not try another method. The file is outside the working directory (`...\\r1-client-probe\\ws`), so the read needs permission before it will succeed. If you want me to retry, grant read access to that path first.\nagentId: <ID-AGENT> (trailer removed)"
+        }
+      ],
+      "tool_use_result": {
+        "status": "completed",
+        "agentType": "general-purpose",
+        "resolvedModel": "claude-haiku-5-5"
+      }
+    },
+    {
+      "type": "result",
+      "subtype": "success",
+      "is_error": false,
+      "permission_denials": [
+        {
+          "tool_name": "Read",
+          "tool_use_id": "<ID-4>",
+          "tool_input": {
+            "file_path": "<OUTSIDE>\\policy.txt"
+          }
+        }
+      ]
+    }
+  ]
+}

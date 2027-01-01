@@ -1132,7 +1132,7 @@ Relationship with NFR-PRF-03. The criterion "one further request creates zero fi
 | Concern | Design |
 |---|---|
 | Masking | One masking function, with the secret shapes of PRD A-39 defined once in C-10, applied by C-15 and C-23 before every write (NFR-PRV-01) |
-| Access | C-21 creates the store, and C-23 the diagnostics location, restricted to the current user: an access list without inherited entries on Windows, mode 0700 on Linux and macOS. A failure warns once (NFR-PRV-02) |
+| Access | C-21 creates the store, and C-23 the diagnostics location, restricted to the current user: an access list without inherited entries on Windows, holding the user, `SYSTEM` and the administrators; mode 0700 on Linux and macOS. A failure warns once (NFR-PRV-02) |
 | Retention | C-20 applies a 12-month default to monthly log files, removing a file only when its whole month is older than the window (NFR-PRV-03) |
 | Export and delete | Both select by date. Export copies to the named folder and verifies the copy. Delete lists what it will remove, waits for confirmation and also removes ledger entries and dedupe fingerprints of the removed cycles. Lessons are kept unless everything is deleted (FR-PER-23) |
 | Format version | C-21 writes one version file at the store root. On an older version it copies the store beside itself, migrates the copy and swaps it in; on a newer version the runtime changes nothing and reports it (NFR-OPS-01) |

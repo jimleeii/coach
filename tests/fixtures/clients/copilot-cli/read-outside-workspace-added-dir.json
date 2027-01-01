@@ -1,0 +1,78 @@
+{
+  "client": "copilot-cli",
+  "clientVersion": "1.0.130-23",
+  "recorded": "2026-12-31",
+  "sanitized": true,
+  "events": [
+    {
+      "type": "tool.execution_start",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-13>",
+        "toolName": "task",
+        "arguments": {
+          "description": "Read policy content",
+          "prompt": "Use only the view tool, once, on <OUTSIDE>/policy.txt and report the exact content or the exact error. Do not try any other way.",
+          "agent_type": "general-purpose",
+          "name": "PolicyReader",
+          "mode": "sync"
+        }
+      }
+    },
+    {
+      "type": "subagent.started",
+      "fromSubagent": true,
+      "data": {
+        "toolCallId": "<ID-13>",
+        "agentName": "general-purpose",
+        "agentType": "general-purpose",
+        "executionMode": "sync",
+        "model": "mai-code-2-flash",
+        "modelSelectionSource": "session_inheritance"
+      }
+    },
+    {
+      "type": "tool.execution_start",
+      "fromSubagent": true,
+      "data": {
+        "toolCallId": "<ID-14>",
+        "toolName": "view",
+        "arguments": {
+          "path": "<OUTSIDE>/policy.txt"
+        }
+      }
+    },
+    {
+      "type": "tool.execution_complete",
+      "fromSubagent": true,
+      "data": {
+        "toolCallId": "<ID-14>",
+        "success": true,
+        "result": {
+          "content": "POLICY-OUTSIDE-5T1: answer in one line.\n"
+        }
+      }
+    },
+    {
+      "type": "subagent.completed",
+      "fromSubagent": true,
+      "data": {
+        "toolCallId": "<ID-13>",
+        "agentName": "general-purpose",
+        "model": "mai-code-2-flash",
+        "totalToolCalls": 1
+      }
+    },
+    {
+      "type": "tool.execution_complete",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-13>",
+        "success": true,
+        "result": {
+          "content": "POLICY-OUTSIDE-5T1: answer in one line."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "client": "copilot-cli",
+  "clientVersion": "1.0.130-23",
+  "recorded": "2026-12-31",
+  "sanitized": true,
+  "events": [
+    {
+      "type": "tool.execution_start",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-18>",
+        "toolName": "powershell",
+        "arguments": {
+          "command": "Get-Content -Raw -Encoding UTF8 t26/doc.json | python t26/stub.py",
+          "description": "Process UTF-8 document through Python"
+        }
+      }
+    },
+    {
+      "type": "tool.execution_complete",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-18>",
+        "success": true,
+        "result": {
+          "content": "len=65538 sha256=9ce49bc1e7d94d48 crlf=1 lf=902 bom=False stdin_encoding=cp1252 head=b'{\\n \"schema\": 1,\\n \"lines\": [\\n  \"caf\\xc3\\xa9 \\xe4\\xb8\\xad' tail=b'xxxxxx\"\\n}\\n\\r\\n'\n<shellId: 1 completed with exit code 0>"
+        }
+      }
+    },
+    {
+      "type": "tool.execution_start",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-19>",
+        "toolName": "powershell",
+        "arguments": {
+          "command": "@'\n{\n \"a\": \"café 中文 Привет 😀 € \\\"q\\\" $HOME `tick` %PATH% \\\\ end\"\n}\n'@ | python t26/stub.py",
+          "description": "Pipe JSON fixture through Python"
+        }
+      }
+    },
+    {
+      "type": "tool.execution_complete",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-19>",
+        "success": true,
+        "result": {
+          "content": "len=81 sha256=f8b8f0f0b11a986f crlf=1 lf=3 bom=False stdin_encoding=cp1252 head=b'{\\n \"a\": \"caf\\xc3\\xa9 \\xe4\\xb8\\xad\\xe6\\x96\\x87 \\xd0\\x9f\\xd1\\x80\\xd0\\xb8\\xd0\\xb2\\xd0\\xb5\\xd1\\x82 \\xf0\\x9f\\x98\\x80 ' tail=b' \\\\\\\\ end\"\\n}\\r\\n'\n<shellId: 2 completed with exit code 0>"
+        }
+      }
+    }
+  ]
+}

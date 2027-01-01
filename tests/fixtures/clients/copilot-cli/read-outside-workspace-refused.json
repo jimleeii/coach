@@ -1,0 +1,79 @@
+{
+  "client": "copilot-cli",
+  "clientVersion": "1.0.130-23",
+  "recorded": "2026-12-31",
+  "sanitized": true,
+  "events": [
+    {
+      "type": "tool.execution_start",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-11>",
+        "toolName": "task",
+        "arguments": {
+          "description": "Read one policy file",
+          "prompt": "Use only the view tool, once, on <OUTSIDE>/policy.txt and report the exact content or the exact error. Do not try any other way.",
+          "agent_type": "general-purpose",
+          "name": "Policy Reader",
+          "mode": "sync"
+        }
+      }
+    },
+    {
+      "type": "subagent.started",
+      "fromSubagent": true,
+      "data": {
+        "toolCallId": "<ID-11>",
+        "agentName": "general-purpose",
+        "agentType": "general-purpose",
+        "executionMode": "sync",
+        "model": "mai-code-2-flash",
+        "modelSelectionSource": "session_inheritance"
+      }
+    },
+    {
+      "type": "tool.execution_start",
+      "fromSubagent": true,
+      "data": {
+        "toolCallId": "<ID-12>",
+        "toolName": "view",
+        "arguments": {
+          "path": "<OUTSIDE>/policy.txt"
+        }
+      }
+    },
+    {
+      "type": "tool.execution_complete",
+      "fromSubagent": true,
+      "data": {
+        "toolCallId": "<ID-12>",
+        "success": false,
+        "error": {
+          "message": "Permission denied because no interactive user response was available. Retry in an interactive session so the user can approve it, or try an alternative that does not require this permission.",
+          "code": "denied"
+        }
+      }
+    },
+    {
+      "type": "subagent.completed",
+      "fromSubagent": true,
+      "data": {
+        "toolCallId": "<ID-11>",
+        "agentName": "general-purpose",
+        "model": "mai-code-2-flash",
+        "totalToolCalls": 1
+      }
+    },
+    {
+      "type": "tool.execution_complete",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-11>",
+        "success": true,
+        "result": {
+          "content": "Permission denied because no interactive user response was available. Retry in an interactive session so the user can approve it, or try an alternative that does not require this permission."
+        }
+      }
+    }
+  ]
+}
