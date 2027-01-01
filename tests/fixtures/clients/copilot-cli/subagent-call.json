@@ -1,0 +1,66 @@
+{
+  "client": "copilot-cli",
+  "clientVersion": "1.0.130-23",
+  "recorded": "2026-12-31",
+  "sanitized": true,
+  "events": [
+    {
+      "type": "tool.execution_start",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-10>",
+        "toolName": "task",
+        "arguments": {
+          "description": "Probe visible agent context",
+          "prompt": "Do not use any tools. Report: (1) every MARK- string in your context or NONE, (2) the names of all tools available to you.",
+          "agent_type": "probe-gh",
+          "name": "probe-gh",
+          "mode": "sync"
+        }
+      }
+    },
+    {
+      "type": "subagent.started",
+      "fromSubagent": true,
+      "data": {
+        "toolCallId": "<ID-10>",
+        "agentName": "probe-gh",
+        "agentType": "probe-gh",
+        "executionMode": "sync",
+        "model": "mai-code-2-flash",
+        "modelSelectionSource": "session_inheritance"
+      }
+    },
+    {
+      "type": "subagent.selected",
+      "fromSubagent": true,
+      "data": {
+        "agentName": "probe-gh",
+        "tools": [
+          "view"
+        ]
+      }
+    },
+    {
+      "type": "subagent.completed",
+      "fromSubagent": true,
+      "data": {
+        "toolCallId": "<ID-10>",
+        "agentName": "probe-gh",
+        "model": "mai-code-2-flash",
+        "totalToolCalls": 0
+      }
+    },
+    {
+      "type": "tool.execution_complete",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-10>",
+        "success": true,
+        "result": {
+          "content": "(1) NONE\n(2) `view`, `multi_tool_use.parallel`, `git`, `curl`, `gh`"
+        }
+      }
+    }
+  ]
+}

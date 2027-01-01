@@ -1,0 +1,35 @@
+{
+  "client": "copilot-cli",
+  "clientVersion": "1.0.104-3",
+  "recorded": "2026-12-31",
+  "sanitized": true,
+  "events": [
+    {
+      "type": "tool.execution_start",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-15>",
+        "toolName": "task",
+        "arguments": {
+          "description": "Probe GitHub conventions",
+          "prompt": "Do not use any tools. Report: (1) every MARK- string in your context or NONE, (2) the names of all tools available to you.",
+          "agent_type": "probe-gh",
+          "name": "probe-gh",
+          "mode": "sync"
+        }
+      }
+    },
+    {
+      "type": "tool.execution_complete",
+      "fromSubagent": false,
+      "data": {
+        "toolCallId": "<ID-15>",
+        "success": false,
+        "error": {
+          "message": "Model 'gpt-5.4-mini' is not available. Available models: claude-haiku-4.5, gpt-6-luna, gpt-5.6-luna, copilot-search-a, copilot-search-b, gpt-6-luna-decisions, mai-code-2-flash, microsoft-decision-1-1, gpt-4o-mini-2024-07-18, gpt-4o-2024-11-20, gpt-4o-2024-08-06, text-embedding-3-small, text-embedding-3-small-inference, gpt-5.6-luna-free-auto, gpt-3.5-turbo-0613, gpt-4, gpt-4-0613, gpt-4o-2024-05-13, gpt-4-o-preview, gpt-4o-mini, gpt-4o, text-embedding-ada-002",
+          "code": "failure"
+        }
+      }
+    }
+  ]
+}

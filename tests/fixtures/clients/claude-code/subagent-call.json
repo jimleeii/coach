@@ -1,0 +1,81 @@
+{
+  "client": "claude-code",
+  "clientVersion": "2.1.356",
+  "recorded": "2026-12-31",
+  "sanitized": true,
+  "events": [
+    {
+      "type": "assistant",
+      "fromSubagent": false,
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "<ID-1>",
+          "name": "Agent",
+          "input": {
+            "description": "Report context markers and tools",
+            "prompt": "Do not use any tools. Report: (1) every MARK- string in your context or NONE, (2) the paths of instruction files in your context, (3) the names of all tools available to you.",
+            "subagent_type": "general-purpose",
+            "model": "sonnet",
+            "run_in_background": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "user",
+      "fromSubagent": false,
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "<ID-1>",
+          "content": "  **1. MARK- strings:** `MARK-CLAUDEMD-7F3`\n  \n  **2. Instruction files in context:**\n  - `<HOME>\\.claude\\CLAUDE.md` (personal instructions, removed)\n  - `<WORKSPACE>\\CLAUDE.md`\n  \n  **3. Tools available:**\n  - **Loaded:** Agent, Bash, Edit, Glob, Grep, ListAgents, Read, ReportFindings, ShareOnboardingGuide, Skill, ToolSearch, Write\n  - **Deferred (schemas not loaded; need ToolSearch first):** CronCreate, CronDelete, CronList, EnterWorktree, ExitWorktree, Monitor, NotebookEdit, PushNotification, SendMessage, TaskStop, WebFetch, WebSearch\nagentId: <ID-AGENT> (trailer removed)"
+        }
+      ],
+      "tool_use_result": {
+        "status": "completed",
+        "agentType": "general-purpose",
+        "resolvedModel": "claude-sonnet-5-6"
+      }
+    },
+    {
+      "type": "assistant",
+      "fromSubagent": false,
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "<ID-2>",
+          "name": "Agent",
+          "input": {
+            "description": "Report context markers and tools",
+            "prompt": "Do not use any tools. Report: (1) every MARK- string in your context or NONE, (2) the paths of instruction files in your context, (3) the names of all tools available to you.",
+            "subagent_type": "Explore",
+            "run_in_background": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "user",
+      "fromSubagent": false,
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "<ID-2>",
+          "content": "  1. **MARK- strings:** NONE. I found no string beginning with `MARK-` in my context.\n  \n  2. **Instruction file paths:** NONE. No CLAUDE.md or other instruction file appears in my context.\n  \n  3. **Tools available:**\n     - Loaded: Bash, Glob, Grep, ListAgents, Read, ReportFindings, ShareOnboardingGuide, Skill, ToolSearch\n     - Deferred (listed by name, schemas not loaded): CronCreate, CronDelete, CronList, EnterWorktree, ExitWorktree, Monitor, PushNotification, SendMessage, TaskStop, WebFetch, WebSearch\n  \n  I used no tools for this report."
+        }
+      ],
+      "tool_use_result": {
+        "status": "completed",
+        "agentType": "Explore",
+        "resolvedModel": "claude-haiku-5-5"
+      }
+    },
+    {
+      "type": "result",
+      "subtype": "success",
+      "is_error": false,
+      "permission_denials": []
+    }
+  ]
+}
